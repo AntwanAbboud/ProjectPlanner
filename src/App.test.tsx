@@ -1,10 +1,61 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from './App'
+import type { Milestone } from './domain/types'
+import type { SheetData } from './import/sheetData'
 
 const HEADER = 'Milestone,Goal (dd/mm/yy),Deadline (dd/mm/yy),Responsible,Done?,Done date,Days left,Comment'
-const HINT = "Upload one or more 'Milestones ER27 - <team>.csv' exports."
+const HINT = /No data yet/
+
+const BASE = import.meta.env.BASE_URL
+const LATEST = `${BASE}data/latest.json`
+const SOURCES = `${BASE}sources.json`
+
+type Handler = () => Response | Promise<Response>
+let routes: Record<string, Handler>
+let fetchMock: ReturnType<typeof vi.fn>
+
+function stubFetch(r: Record<string, Handler>) {
+  routes = r
+  fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const handler = routes[String(input)]
+    return handler ? handler() : new Response('not found', { status: 404 })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+}
+
+const json = (v: unknown): Handler => () => new Response(JSON.stringify(v), { status: 200 })
+
+function ms(team: string, title: string, goal: string, deadline: string): Milestone {
+  return {
+    key: `${team}:${title}`.toLowerCase(),
+    team,
+    title,
+    goal,
+    deadline,
+    responsible: [],
+    done: false,
+    dependsOn: [],
+    source: { tab: team, row: 3 },
+  }
+}
+
+const LATEST_DATA: SheetData = {
+  fetchedAt: '2026-12-01T06:00:00.000Z',
+  milestones: [ms('Aero', 'Stored milestone', '2026-09-26', '2026-09-30')],
+  warnings: [],
+}
+
+const AERO_CSV = [`Aero,,,,,,,`, HEADER, 'Live milestone,1/10/2026,15/10/2026,Sixten,FALSE,,,'].join('\n')
+
+beforeEach(() => {
+  stubFetch({}) // default: latest.json and sources.json both 404
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 function csvFile(team: string, rows: string[]): File {
   const csv = [`${team},,,,,,,`, HEADER, ...rows].join('\n')
@@ -18,9 +69,9 @@ describe('App', () => {
     expect(heading).toBeTruthy()
   })
 
-  it('shows the upload hint before any import', () => {
+  it('shows the "No data yet" hint before any import', async () => {
     render(<App />)
-    expect(screen.getByText(HINT)).toBeTruthy()
+    expect(await screen.findByText(HINT)).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Import summary' })).toBeNull()
   })
 
@@ -87,5 +138,93 @@ describe('App', () => {
     expect(screen.getByRole('complementary')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Aero kickoff' }))
     expect(screen.queryByRole('complementary')).toBeNull()
+  })
+
+  describe('sheet data', () => {
+    it('requests latest.json with cache: no-store', async () => {
+      stubFetch({ [LATEST]: json(LATEST_DATA) })
+      render(<App />)
+      await screen.findByText(/Data as of/)
+      expect(fetchMock).toHaveBeenCalledWith(LATEST, expect.objectContaining({ cache: 'no-store' }))
+    })
+
+    it('loads latest.json on mount and shows "Data as of" plus the timeline', async () => {
+      stubFetch({ [LATEST]: json(LATEST_DATA) })
+      render(<App />)
+      expect(await screen.findByText(new RegExp(`Data as of ${LATEST_DATA.fetchedAt}`))).toBeTruthy()
+      expect(await screen.findByRole('button', { name: 'Stored milestone' })).toBeTruthy()
+      expect(screen.queryByText(HINT)).toBeNull()
+    })
+
+    it('shows the "No data yet" hint when latest.json is missing (404)', async () => {
+      stubFetch({ [SOURCES]: json({ tabs: {} }) })
+      render(<App />)
+      expect(await screen.findByText(HINT)).toBeTruthy()
+      expect(screen.queryByText(/Data as of/)).toBeNull()
+    })
+
+    it('treats invalid JSON in latest.json as no data', async () => {
+      stubFetch({ [LATEST]: () => new Response('<html>oops', { status: 200 }) })
+      render(<App />)
+      expect(await screen.findByText(HINT)).toBeTruthy()
+    })
+
+    it('does not render the Refresh button when sources.json has no tabs', async () => {
+      stubFetch({ [LATEST]: json(LATEST_DATA), [SOURCES]: json({ tabs: {} }) })
+      render(<App />)
+      await screen.findByText(/Data as of/)
+      expect(screen.queryByRole('button', { name: 'Refresh from sheet' })).toBeNull()
+    })
+
+    it('does not render the Refresh button when sources.json is missing', async () => {
+      stubFetch({ [LATEST]: json(LATEST_DATA) })
+      render(<App />)
+      await screen.findByText(/Data as of/)
+      expect(screen.queryByRole('button', { name: 'Refresh from sheet' })).toBeNull()
+    })
+
+    it('Refresh fetches each source live and replaces the data', async () => {
+      stubFetch({
+        [LATEST]: json(LATEST_DATA),
+        [SOURCES]: json({ tabs: { Aero: 'https://x/aero' } }),
+        'https://x/aero': () => new Response(AERO_CSV, { status: 200 }),
+      })
+      render(<App />)
+      await screen.findByRole('button', { name: 'Stored milestone' })
+      fireEvent.click(await screen.findByRole('button', { name: 'Refresh from sheet' }))
+
+      expect(await screen.findByRole('button', { name: 'Live milestone' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Stored milestone' })).toBeNull()
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(fetchMock).toHaveBeenCalledWith('https://x/aero', expect.anything())
+    })
+
+    it('Refresh failure shows an alert with an Actions link and keeps the old data', async () => {
+      stubFetch({
+        [LATEST]: json(LATEST_DATA),
+        [SOURCES]: json({ tabs: { Aero: 'https://x/aero' } }),
+        'https://x/aero': () => new Response('boom', { status: 500 }),
+      })
+      render(<App />)
+      await screen.findByRole('button', { name: 'Stored milestone' })
+      fireEvent.click(await screen.findByRole('button', { name: 'Refresh from sheet' }))
+
+      const alert = await screen.findByRole('alert')
+      const link = within(alert).getByRole('link') as HTMLAnchorElement
+      expect(link.href).toMatch(/github\.com\/.+\/actions/)
+      expect(screen.getByRole('button', { name: 'Stored milestone' })).toBeTruthy()
+      expect(screen.getByText(new RegExp(`Data as of ${LATEST_DATA.fetchedAt}`))).toBeTruthy()
+    })
+
+    it('CSV upload replaces loaded data', async () => {
+      stubFetch({ [LATEST]: json(LATEST_DATA) })
+      render(<App />)
+      await screen.findByRole('button', { name: 'Stored milestone' })
+      fireEvent.change(screen.getByLabelText('Import CSV files'), {
+        target: { files: [csvFile('Aero', ['Uploaded one,26/09/2026,30/09/2026,Daniel,FALSE,,,'])] },
+      })
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Uploaded one' })).toBeTruthy())
+      expect(screen.queryByRole('button', { name: 'Stored milestone' })).toBeNull()
+    })
   })
 })
