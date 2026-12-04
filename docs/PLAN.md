@@ -13,7 +13,7 @@ Requirements: `SPEC.md` (repo root). Conventions: `CLAUDE.md`.
 - **v1 views:** Timeline, Upcoming, Conflicts. Changes and editing come later.
 - **Key:** team + normalized title until teams add an `ID` column. IDs are required before the editing milestone.
 - **Fixtures:** you export real CSVs (e.g. Organisation, Chassis, Vehicle Dynamics) into `fixtures/`. Claude does not search Drive or the web for the sheet.
-- **Deploy early:** right after M2.
+- **Deploy early:** the Pages deploy workflow was pulled forward before M2 (issue #7), so every push to `main` is live at https://antwanabboud.github.io/ProjectPlanner/. M3 keeps only the sheet sync and Refresh.
 
 ## Milestones
 
