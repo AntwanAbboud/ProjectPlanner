@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { format } from 'date-fns'
-import type { ImportResult } from './domain/types'
+import type { ImportResult, Milestone } from './domain/types'
 import { parseTabs } from './import/parseTabs'
 import { fetchSheet, allFailed, type SheetData, type Sources } from './import/sheetData'
 import { ImportSummary } from './views/ImportSummary'
 import { Timeline } from './views/Timeline'
 import { DetailPanel } from './views/DetailPanel'
+import { FilterBar } from './views/FilterBar'
+import { Upcoming } from './views/Upcoming'
+import { applyFilters, parseHash, peopleOf, teamsOf, toHash, type Filters, type View } from './domain/filters'
 
 const BASE = import.meta.env.BASE_URL
 const ACTIONS_URL = 'https://github.com/AntwanAbboud/ProjectPlanner/actions/workflows/sync.yml'
@@ -27,7 +30,21 @@ function App() {
   const replaced = useRef(false)
   const [selectedKey, setSelectedKey] = useState<string>()
   const [today] = useState(() => format(new Date(), 'yyyy-MM-dd'))
+  const [nav, setNav] = useState(() => parseHash(window.location.hash))
+  const { view, filters } = nav
+  const visible = result ? applyFilters(result.milestones, filters, today) : []
   const selected = result?.milestones.find((m) => m.key === selectedKey)
+
+  useEffect(() => {
+    const onHash = () => setNav(parseHash(window.location.hash))
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  function go(v: View, f: Filters) {
+    setNav({ view: v, filters: f })
+    window.location.hash = toHash(v, f)
+  }
 
   useEffect(() => {
     void getJson<SheetData>('data/latest.json').then((data) => {
@@ -56,6 +73,8 @@ function App() {
     setResult(parseTabs(files.map((f, i) => ({ name: f.name, text: texts[i] }))))
   }
 
+  const toggle = (m: Milestone) => setSelectedKey((k) => (k === m.key ? undefined : m.key))
+
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: '1rem' }}>
       <h1>Milestone Planner</h1>
@@ -73,12 +92,24 @@ function App() {
       {result?.fetchedAt && <p>Data as of {result.fetchedAt}</p>}
       {result ? (
         <>
-          <Timeline
-            milestones={result.milestones}
-            today={today}
-            selectedKey={selectedKey}
-            onSelect={(m) => setSelectedKey((k) => (k === m.key ? undefined : m.key))}
+          <div role="tablist">
+            {(['timeline', 'upcoming'] as View[]).map((v) => (
+              <button key={v} role="tab" aria-selected={v === view} onClick={() => go(v, filters)}>
+                {v === 'timeline' ? 'Timeline' : 'Upcoming'}
+              </button>
+            ))}
+          </div>
+          <FilterBar
+            filters={filters}
+            teams={teamsOf(result.milestones)}
+            people={peopleOf(result.milestones)}
+            onChange={(f) => go(view, f)}
           />
+          {view === 'timeline' ? (
+            <Timeline milestones={visible} today={today} selectedKey={selectedKey} onSelect={toggle} />
+          ) : (
+            <Upcoming milestones={visible} today={today} weeks={4} selectedKey={selectedKey} onSelect={toggle} />
+          )}
           {selected && <DetailPanel milestone={selected} today={today} onClose={() => setSelectedKey(undefined)} />}
           <ImportSummary result={result} />
         </>

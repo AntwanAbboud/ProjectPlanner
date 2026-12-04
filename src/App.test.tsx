@@ -227,4 +227,119 @@ describe('App', () => {
       expect(screen.queryByRole('button', { name: 'Stored milestone' })).toBeNull()
     })
   })
+
+  describe('filters and URL hash', () => {
+    const FILTER_DATA: SheetData = {
+      fetchedAt: '2026-12-01T06:00:00.000Z',
+      milestones: [
+        { ...ms('Aero', 'Wing concept', '2026-12-08', '2026-12-10'), responsible: ['Daniel'] },
+        { ...ms('Aero', 'Brake duct', '2026-12-09', '2026-12-11'), responsible: ['Sixten'] },
+        { ...ms('HR', 'Recruit drivers', '2026-12-08', '2026-12-12'), responsible: ['Daniel'] },
+        { ...ms('Chassis', 'Frame jig', '2026-12-15', '2026-12-16'), responsible: ['Mgmt'] },
+      ],
+      warnings: [],
+    }
+    const tab = (name: string) =>
+      screen.queryByRole('tab', { name }) ?? screen.getByRole('button', { name })
+
+    beforeEach(() => {
+      window.location.hash = ''
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 4)) // 2026-12-04, local midnight
+      stubFetch({ [LATEST]: json(FILTER_DATA) })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+      window.location.hash = ''
+    })
+
+    it('applies filters from the hash on load', async () => {
+      window.location.hash = '#team=Aero&who=Daniel'
+      render(<App />)
+      expect(await screen.findByRole('button', { name: 'Wing concept' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Brake duct' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Recruit drivers' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Frame jig' })).toBeNull()
+    })
+
+    it('shows the filter controls reflecting the hash', async () => {
+      window.location.hash = '#team=Aero,HR&q=wing'
+      render(<App />)
+      await screen.findByText(/Data as of/)
+      const teams = Array.from((screen.getByLabelText('Team') as HTMLSelectElement).selectedOptions).map((o) => o.value)
+      expect(teams).toEqual(['Aero', 'HR'])
+      expect((screen.getByLabelText('Search') as HTMLInputElement).value).toBe('wing')
+    })
+
+    it('changing a filter updates location.hash and the visible milestones', async () => {
+      render(<App />)
+      await screen.findByRole('button', { name: 'Wing concept' })
+      fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'brake' } })
+      await waitFor(() => expect(window.location.hash).toBe('#q=brake'))
+      expect(screen.getByRole('button', { name: 'Brake duct' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Wing concept' })).toBeNull()
+    })
+
+    it('Clear resets the filters and the hash', async () => {
+      window.location.hash = '#q=brake'
+      render(<App />)
+      await screen.findByRole('button', { name: 'Brake duct' })
+      fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+      await waitFor(() => expect(['', '#']).toContain(window.location.hash))
+      expect(screen.getByRole('button', { name: 'Wing concept' })).toBeTruthy()
+    })
+
+    it('reacts to hashchange (back/forward or pasted link)', async () => {
+      render(<App />)
+      await screen.findByRole('button', { name: 'Wing concept' })
+      window.location.hash = '#team=Chassis'
+      expect(await screen.findByRole('button', { name: 'Frame jig' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Wing concept' })).toBeNull()
+      expect((screen.getByLabelText('Team') as HTMLSelectElement).selectedOptions[0].value).toBe('Chassis')
+    })
+
+    it('opens the Upcoming view from #view=upcoming, grouped by week', async () => {
+      window.location.hash = '#view=upcoming'
+      render(<App />)
+      expect(await screen.findByText('Week of 2026-12-07')).toBeTruthy()
+      expect(screen.getByText('Week of 2026-12-14')).toBeTruthy()
+      expect(screen.getByRole('button', { name: /Frame jig/ })).toBeTruthy()
+    })
+
+    it('switching tabs updates the hash and keeps the filters', async () => {
+      window.location.hash = '#team=Aero'
+      render(<App />)
+      await screen.findByRole('button', { name: 'Wing concept' })
+      fireEvent.click(tab('Upcoming'))
+      await waitFor(() => expect(window.location.hash).toBe('#view=upcoming&team=Aero'))
+      expect(await screen.findByText('Week of 2026-12-07')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Recruit drivers/ })).toBeNull()
+      fireEvent.click(tab('Timeline'))
+      await waitFor(() => expect(window.location.hash).toBe('#team=Aero'))
+    })
+
+    it('filters apply to Upcoming too', async () => {
+      window.location.hash = '#view=upcoming&who=Daniel'
+      render(<App />)
+      expect(await screen.findByRole('button', { name: /Wing concept/ })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /Recruit drivers/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Brake duct/ })).toBeNull()
+      expect(screen.queryByRole('button', { name: /Frame jig/ })).toBeNull()
+    })
+
+    it('a range preset in the hash is relative to today (2w = 2026-12-04..2026-12-18)', async () => {
+      window.location.hash = '#range=2w'
+      render(<App />)
+      expect(await screen.findByRole('button', { name: 'Frame jig' })).toBeTruthy() // due 12-16
+      window.location.hash = '#range=2w&q=nothing-matches'
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Frame jig' })).toBeNull())
+    })
+
+    it('ignores a garbage hash and shows everything', async () => {
+      window.location.hash = '#view=bogus&team=&range=x&%'
+      render(<App />)
+      expect(await screen.findByRole('button', { name: 'Wing concept' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Frame jig' })).toBeTruthy()
+    })
+  })
 })
