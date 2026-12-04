@@ -1,0 +1,93 @@
+Aero,,,,,,,,
+Milestone,Goal (dd/mm/yy),Deadline (dd/mm/yy),Responsible,Done?,Done date,Days left,Comment,
+SL WS intro done,31/08/2026,07/09/2026,Rasmus,TRUE,07/09/2026,0,,
+First WS/retrospective done,02/09/2026,07/09/2026,Rasmus,TRUE,07/09/2026,0,,
+Conceptual done,06/09/2026,12/09/2026,"Rasmus, Managment",TRUE,21/09/2026,0,,a
+Recruitment finished,09/09/2026,13/09/2026,"Rasmus, Managment",TRUE,09/09/2026,0,,a
+All contacts reached out to,14/09/2026,21/09/2026,Rasmus,TRUE,04/10/2026,0,,
+Wiki project started,14/09/2026,21/09/2026,"Rasmus, All SL",TRUE,21/09/2026,0,,
+Group contract signed,25/09/2026,08/10/2026,Rasmus,TRUE,02/11/2026,0,,a
+Aero kickoff,26/09/2026,26/09/2026,"Rasmus, Fia",TRUE,26/09/2026,0,,
+Cad training finished,28/09/2026,05/10/2026,"Rasmus, TR, ADSL",TRUE,12/10/2026,0,,a
+All systems assigned,28/09/2026,30/09/2026,"TR, ADSL",TRUE,05/10/2026,0,,
+PDR,17/10/2026,17/10/2026,"Rasmus, All SL",TRUE,21/10/2026,0,,
+Jonathan and Erik Meeting,19/10/2026,26/10/2026,"TR, ADSL",TRUE,03/11/2026,0,,
+Viktor meeting,19/10/2026,26/10/2026,"TR, ADSL",TRUE,12/11/2026,0,,
+1st ER27 rule complient base line,19/10/2026,21/10/2026,"TR, CFDSL, ADSL",TRUE,12/10/2026,0,,
+Concept sent to DIAB,28/10/2026,04/11/2026,"TR, ADSL, Rasmus",FALSE,,0,They could not mill it out :/,
+Who designs SA mounting decied,03/11/2026,29/11/2026,Rasmus,TRUE,20/11/2026,0,,
+RW Endplate design choosen,11/11/2026,18/11/2026,"ADSL, TR",TRUE,25/11/2026,0,,
+Decding rib to rib support,11/11/2026,11/11/2026,"MDSL, TR",TRUE,13/11/2026,0,,
+2d meeting with DIAB,11/11/2026,25/11/2026,Rasmus,TRUE,13/11/2026,0,,
+Tolerance to rulebox set,11/11/2026,15/11/2026,"TR, ADSL",TRUE,20/11/2026,0,10mm atleast however we will have to pass scrut rightnow,
+Variable box position choosen,11/11/2026,20/11/2026,"TR, ADSL",TRUE,20/11/2026,0,,
+SA mounting concept locked,11/11/2026,11/11/2026,"TR, MDSL",TRUE,13/11/2026,0,,a
+Rule complient mounting for RW and FW choosen,11/11/2026,11/11/2026,"TR, MDSL",TRUE,30/11/2026,0,,
+AMU position concept choosen,11/11/2026,11/11/2026,"TR, MDSL, ADSL",TRUE,13/11/2026,0,,
+2d meeting with Wood WS,12/11/2026,19/11/2026,"Rasmus, Prodcution",TRUE,20/11/2026,0,,
+Last day for Aero iteration,21/11/2026,29/11/2026,"TR, ADSL, Rasmus",TRUE,30/11/2026,0,FW is absolutley last day is the ,
+Mould desing begun,21/11/2026,02/12/2026,"TR, ADSL, Prodcution",TRUE,16/11/2026,0,,
+CDR,22/11/2026,22/11/2026,"Rasmus, All SL",TRUE,22/11/2026,0,Locked unless critcal fault,
+Aero design lock,23/11/2026,30/11/2026,"Rasmus, TR, ADSL",FALSE,,0,Will be moved to 13th of december since sside aero can be simplified for production and preformance,a
+Pressure tap location decided,25/11/2026,25/11/2026,"MDSL, TR",FALSE,,0,,a
+Stabilization of RW decided,25/11/2026,25/11/2026,"MDSL, TR",TRUE,20/11/2026,0,Carbon rods,a
+Files sent to DIAB,25/11/2026,01/12/2026,Rasmus,FALSE,,0,,a
+STP sent to diab,25/11/2026,01/12/2026,Rasmus,FALSE,,0,,
+Material for FW and RW choosen,25/11/2026,26/11/2026,"TR, ADSL, Prodcution, MDSL",TRUE,30/11/2026,0,,
+Rule compliance cheks with chassi (Mech),25/11/2026,25/11/2026,"TR, MDSL",FALSE,,0,,a
+DRS concept decided,25/11/2026,25/11/2026,"TR, MDSL",TRUE,30/11/2026,0,Kommer köra statisk drs med extra skruv hål i EP,a
+Material for ribs choosen,26/11/2026,27/11/2026,"TR, MDSL, Prodcution",TRUE,23/11/2026,0,Kommer köra Alu ribs,a
+How many ribs in each element choosen,27/11/2026,28/11/2026,"TR, MDSL",FALSE,,0,,z
+,29/11/2026,30/11/2026,Rasmus,FALSE,,0,,
+Second aerokick off done,04/12/2026,24/12/2026,"Rasmus, Fia",TRUE,25/11/2026,0,,
+Mould design with Wood WS,16/12/2026,26/01/2027,"ADSL, Prodcution, Rasmus",TRUE,20/11/2026,12,,
+Internal production CDR,16/12/2026,20/01/2027,Prodcution,FALSE,,12,,
+All moulds finished,16/12/2026,13/01/2027,"Prodcution, TR",FALSE,,12,,
+Mould scrut and send to WS,16/12/2026,13/01/2027,"Prodcution, TR",FALSE,,12,,
+All jigs designed,13/01/2027,13/01/2027,"TR, Prodcution",FALSE,,40,,a
+Mould sanding started,25/01/2027,01/02/2027,Rasmus,FALSE,,52,,a
+All aero finished,01/05/2027,15/05/2027,Rasmus,FALSE,,148,,a
+,30/11/2027,01/12/2027,Rasmus,FALSE,,361,,a
+,01/12/2027,02/12/2027,,FALSE,,362,,z
+,02/12/2027,03/12/2027,,FALSE,,363,,a
+,03/12/2027,04/12/2027,,FALSE,,364,,a
+Test layup done,tbd,tbd,Prodcution,FALSE,,0,,a
+Livery done,,,,FALSE,,,,a
+All layups done,,,,FALSE,,,,
+All main elements fitted on car,,,,FALSE,,,,
+Round 1 1:1 done,,,,FALSE,,,,a
+Round 2 1:1 done,,,,FALSE,,,,
+Round 3 1:1 done,,,,FALSE,,,,a
+Round 4 1:1 done,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,a
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,a
+,,,,FALSE,,,,a
+,,,,FALSE,,,,z
+,,,,FALSE,,,,z
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,
+,,,,FALSE,,,,

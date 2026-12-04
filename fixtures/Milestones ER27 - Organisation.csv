@@ -1,0 +1,60 @@
+,,,,,,,,,,,,,,,,,,
+Week,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday,,,Milestone,Goal (dd/mm/yy),Deadline (dd/mm/yy),Responsible,Done?,Done date,Days left,Comment,
+34,17,18,19,20,21,22,23,August,,Conceptual design finished,06/09/2026,12/09/2026,Mgmt,TRUE,,0,,a
+35,24,25,26,27,28,29,30,,,Recruitment done,07/09/2026,14/09/2026,Mgmt,TRUE,,0,,a
+36,31,1,2,3,4,5,"Conceptual
+design",,,Preliminary design review PDR,18/10/2026,18/10/2026,Mgmt,FALSE,,0,,a
+37,7,8,9,10,11,12,13,September,,Frame and packaging mockup,31/10/2026,07/11/2026,Viktor,FALSE,,0,,
+38,First WS,15,16,17,18,19,20,,,First budget gate,19/11/2026,26/11/2026,Simon,FALSE,,0,,a
+39,21,22,23,24,25,26,27,,,Critial Design Review CDR,21/11/2026,21/11/2026,Viktor,FALSE,,0,,a
+40,28,29,30,1,2,3,4,,,First metal cut (reused parts),27/11/2026,04/12/2026,,FALSE,3w,0,,a
+41,5,6,7,8,9,10,11,October,,Critical production documentation finished,29/11/2026,06/12/2026,Viktor,FALSE,,0,,a
+42,12,13,14,15,16,17,PDR,,,Design finished (CAD-lock),13/12/2026,20/12/2026,,FALSE,,9,,a
+43,19,20,21,22,,,,,,First metal cut (new parts),20/12/2026,06/01/2027,,FALSE,,16,,a
+44,,EXAMS,,,,31,1,,,All production documentation finished,18/01/2027,25/01/2027,,FALSE,,45,,a
+45,2,3,4,5,6,"Frame & pack
+mockup",8,November,,Second recruitment finished,08/02/2027,08/02/2027,Isaac,FALSE,,66,,a
+46,9,10,11,12,13,14,15,,,Second budget gate,08/02/2027,15/02/2027,Simon,FALSE,,66,,a
+47,16,17,18,19,20,CDR,22,,,Frame welding in jig finished,17/01/2027,24/01/2027,Victor,FALSE,,44,,a
+48,23,24,25,26,27,28,29,,,Static events first rehearsal,15/02/2027,22/02/2027,,FALSE,,73,,a
+49,30,1,2,3,4,5,"Critical production
+documentation",,,Competition documents finished,22/02/2027,08/03/2027,,FALSE,,80,,a
+50,7,8,9,10,11,12,13,December,,Frame w attachments fully welded,31/01/2027,07/02/2027,,FALSE,,58,,z
+51,14,15,16,17,18,19,Design finished,,,Quizzes completed,28/02/2027,28/02/2027,,FALSE,,86,,a
+52,21,22,23,24,25,26,27,,,Frame painted,14/02/2027,21/02/2027,,FALSE,,72,,a
+53,28,29,30,31,1,2,3,,,Accumulator & Charger assembled,21/03/2027,28/03/2027,,FALSE,,107,,a
+1,,EXAMS,,,,,,January,,Rolling chassis,28/02/2027,07/03/2027,,FALSE,,86,,a
+2,,EXAMS,,,,,17,,,First test drive,07/04/2027,14/04/2027,,FALSE,,124,,a
+3,18,19,20,21,22,23,Frame in jig,,,VSV done,25/04/2027,02/05/2027,,FALSE,,142,,a
+4,25,26,27,28,29,30,31,,,Shakedown at VTI (mech),19/04/2027,26/04/2027,,FALSE,,136,,a
+5,1,2,3,4,5,6,"Frame w
+attachments",February,,Shakedown at VTI (aero),25/04/2027,02/05/2027,,FALSE,,142,,z
+6,8,9,10,11,12,13,14,,,Full car scrutineering,26/04/2027,03/05/2027,,FALSE,,143,,a
+7,15,16,17,18,19,20,21,,,First test at Mantorp,10/05/2027,17/05/2027,,FALSE,,157,,a
+8,22,23,24,25,26,27,28,,,Static events second rehersal,10/05/2027,17/05/2027,,FALSE,,157,,a
+9,1,2,3,4,5,6,Rolling chassis,March,,Roll-out done,15/05/2027,22/05/2027,,FALSE,,162,,a
+10,8,9,10,11,,,,,,,,,,FALSE,,,,a
+11,,EXAMS,,,,,,,,,,,,FALSE,,,,a
+12,,,,,26,27,"Accu & charger
+assembled",,,,,,,FALSE,,,,a
+13,29,30,31,1,2,3,4,,,,,,,FALSE,,,,z
+14,5,6,7,8,9,10,11,April,,,,,,FALSE,,,,z
+15,12,13,First test drive,15,16,17,18,,,,,,,FALSE,,,,
+16,19,20,21,22,23,24,25,,,,,,,FALSE,,,,
+17,26,27,28,29,30,1,2,,,,,,,FALSE,,,,
+18,3,4,5,6,7,8,9,May,,,,,,FALSE,,,,
+19,10,11,12,13,14,15,16,,,,,,,FALSE,,,,
+20,17,18,19,20,21,22,23,,,,,,,FALSE,,,,
+21,24,25,26,27,28,29,30,,,,,,,FALSE,,,,
+22,,EXAMS,,,,,,,,,,,,FALSE,,,,
+23,,,,,11,12,13,June,,,,,,FALSE,,,,
+24,14,15,16,17,18,19,20,,,,,,,FALSE,,,,
+25,21,22,23,24,25,26,27,,,,,,,FALSE,,,,
+26,28,29,30,1,2,3,4,,"Testing phase 
+& competitions!",,,,,FALSE,,,,
+27,5,6,7,8,9,10,11,July,,,,,,FALSE,,,,
+28,12,13,14,15,16,17,18,,,,,,,FALSE,,,,
+29,19,20,21,22,23,24,25,,,,,,,FALSE,,,,
+30,26,27,28,29,30,31,1,,,,,,,FALSE,,,,
+,,,,,,,,,,,,,,FALSE,,,,
+,,,,,,,,,,,,,,FALSE,,,,
