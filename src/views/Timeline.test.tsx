@@ -22,51 +22,67 @@ function ms(p: Partial<Milestone> = {}): Milestone {
   }
 }
 
-function renderTimeline(milestones: Milestone[], props: { selectedKey?: string; onSelect?: (m: Milestone) => void } = {}) {
-  const onSelect = props.onSelect ?? vi.fn()
-  return render(<Timeline milestones={milestones} today={TODAY} selectedKey={props.selectedKey} onSelect={onSelect} />)
+type Extra = {
+  selectedKey?: string
+  onSelect?: (m: Milestone) => void
+  conflictKeys?: Set<string>
 }
 
-const item = (title: string) => screen.getByRole('button', { name: title })
-const svgWidth = (c: HTMLElement) => Number(c.querySelector('svg')!.getAttribute('width'))
+function renderTimeline(milestones: Milestone[], props: Extra = {}) {
+  const onSelect = props.onSelect ?? vi.fn()
+  return render(
+    <Timeline
+      milestones={milestones}
+      today={TODAY}
+      selectedKey={props.selectedKey}
+      conflictKeys={props.conflictKeys}
+      onSelect={onSelect}
+    />,
+  )
+}
 
-describe('Timeline', () => {
-  it('draws one lane label per team', () => {
-    const { container } = renderTimeline([
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** Timeline item by team + title (aria-label is "<team>: <title>, ..."). */
+const item = (title: string, team = 'Aero') => screen.getByRole('button', { name: new RegExp(`^${esc(team)}: ${esc(title)}(,|$)`) })
+const queryItem = (title: string, team = 'Aero') =>
+  screen.queryByRole('button', { name: new RegExp(`^${esc(team)}: ${esc(title)}(,|$)`) })
+const scroller = () => screen.getByTestId('timeline-scroller')
+/** jsdom has no layout; the widest svg tracks the time scale (px per day). */
+const scaleWidth = () => Math.max(...Array.from(scroller().querySelectorAll('svg')).map((s) => Number(s.getAttribute('width'))))
+const markers = (el: Element) => Array.from(el.querySelectorAll('[data-marker]')).map((m) => m.getAttribute('data-marker'))
+const pressed = () =>
+  ['2 weeks', 'Month', 'Quarter', 'Season'].filter(
+    (z) => screen.getByRole('button', { name: z }).getAttribute('aria-pressed') === 'true',
+  )
+const zoom = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+describe('Timeline structure', () => {
+  it('draws one lane label per team with its open-milestone count and a collapse button', () => {
+    renderTimeline([
       ms({ team: 'Chassis', goal: '2026-10-05' }),
-      ms({ team: 'Aero', goal: '2026-10-06' }),
       ms({ team: 'Chassis', goal: '2026-10-07' }),
+      ms({ team: 'Chassis', goal: '2026-09-01', done: true }),
+      ms({ team: 'Aero', goal: '2026-10-06' }),
     ])
-    const texts = Array.from(container.querySelectorAll('text')).map((t) => t.textContent)
-    expect(texts.filter((t) => t === 'Chassis')).toHaveLength(1)
-    expect(texts.filter((t) => t === 'Aero')).toHaveLength(1)
+    expect(screen.getAllByText('Chassis')).toHaveLength(1)
+    expect(screen.getAllByText('Aero')).toHaveLength(1)
+    const chassis = screen.getByRole('button', { name: 'Collapse Chassis' }).parentElement!
+    expect(chassis.textContent).toContain('Chassis')
+    expect(chassis.textContent).toMatch(/\b2\b/) // 2 open, the done one is not counted
+    const aero = screen.getByRole('button', { name: 'Collapse Aero' }).parentElement!
+    expect(aero.textContent).toMatch(/\b1\b/)
   })
 
-  it('draws an item per dated milestone with its status', () => {
-    renderTimeline([
-      ms({ title: 'Done one', done: true, deadline: '2026-09-01' }),
-      ms({ title: 'Late one', deadline: '2026-09-20' }),
-      ms({ title: 'Open one', goal: '2026-09-20', deadline: '2026-10-20' }),
-    ])
-    expect(item('Done one').getAttribute('data-status')).toBe('done')
-    expect(item('Late one').getAttribute('data-status')).toBe('overdue')
-    expect(item('Open one').getAttribute('data-status')).toBe('open')
-    expect(item('Open one').querySelector('title')?.textContent).toBe('Open one')
+  it('has a scroll container with month and ISO week labels in the header', () => {
+    renderTimeline([ms({ goal: '2026-10-05' })])
+    const text = scroller().textContent ?? ''
+    expect(text).toMatch(/Oct 2026/)
+    expect(text).toMatch(/41/) // ISO week of Mon 2026-10-05
   })
 
-  it('draws goal and deadline markers only for the dates that exist', () => {
-    renderTimeline([
-      ms({ title: 'Both', goal: '2026-10-05', deadline: '2026-10-15' }),
-      ms({ title: 'Goal only', goal: '2026-10-05' }),
-      ms({ title: 'Deadline only', deadline: '2026-10-15' }),
-      ms({ title: 'Reversed', goal: '2026-10-20', deadline: '2026-10-10' }),
-    ])
-    const markers = (title: string) =>
-      Array.from(item(title).querySelectorAll('[data-marker]')).map((m) => m.getAttribute('data-marker'))
-    expect(markers('Both').sort()).toEqual(['deadline', 'goal'])
-    expect(markers('Goal only')).toEqual(['goal'])
-    expect(markers('Deadline only')).toEqual(['deadline'])
-    expect(markers('Reversed').sort()).toEqual(['deadline', 'goal'])
+  it('draws a today line', () => {
+    renderTimeline([ms({ goal: '2026-10-05' })])
+    expect(screen.getByTestId('today-line')).toBeTruthy()
   })
 
   it('skips undated milestones and notes how many were skipped', () => {
@@ -81,31 +97,104 @@ describe('Timeline', () => {
     expect(screen.queryByText(/without dates are not shown/)).toBeNull()
   })
 
-  it('draws a today line', () => {
-    renderTimeline([ms({ goal: '2026-10-05' })])
-    expect(screen.getByTestId('today-line')).toBeTruthy()
+  it('renders imported text literally, never as HTML', () => {
+    const { container } = renderTimeline([ms({ team: '<b>x</b>', title: '<i>y</i>', goal: '2026-10-05' })])
+    expect(container.querySelector('b')).toBeNull()
+    expect(container.querySelector('i')).toBeNull()
+    expect(item('<i>y</i>', '<b>x</b>').querySelector('title')?.textContent).toContain('<i>y</i>')
+  })
+})
+
+describe('Timeline items', () => {
+  it('sets data-status and an aria-label of "<team>: <title>, goal 20 Sep, <status>"', () => {
+    renderTimeline([
+      ms({ title: 'Done one', done: true, goal: '2026-09-05', deadline: '2026-09-10' }),
+      ms({ title: 'Late one', goal: '2026-09-20', deadline: '2026-09-25' }),
+      ms({ title: 'Open one', goal: '2026-10-20', deadline: '2026-11-20' }),
+    ])
+    expect(item('Done one').getAttribute('data-status')).toBe('done')
+    expect(item('Late one').getAttribute('data-status')).toBe('overdue')
+    expect(item('Open one').getAttribute('data-status')).toBe('open')
+    expect(item('Late one').getAttribute('aria-label')).toBe('Aero: Late one, goal 20 Sep, overdue')
+    expect(item('Open one').getAttribute('aria-label')).toBe('Aero: Open one, goal 20 Oct, open')
+    expect(item('Done one').getAttribute('aria-label')).toBe('Aero: Done one, goal 5 Sep, done')
   })
 
-  it('zoom buttons toggle aria-pressed (default Month) and change the SVG width', () => {
-    const { container } = renderTimeline([ms({ goal: '2026-09-01', deadline: '2026-12-01' })])
-    const pressed = () =>
-      ['Week', 'Month', 'Season'].filter((z) => screen.getByRole('button', { name: z }).getAttribute('aria-pressed') === 'true')
-    expect(pressed()).toEqual(['Month'])
-    const month = svgWidth(container)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Week' }))
-    expect(pressed()).toEqual(['Week'])
-    const week = svgWidth(container)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Season' }))
-    expect(pressed()).toEqual(['Season'])
-    const season = svgWidth(container)
-
-    expect(week).toBeGreaterThan(month)
-    expect(month).toBeGreaterThan(season)
-    expect(season).toBeGreaterThan(0)
+  it('omits the goal part of the aria-label when there is no goal', () => {
+    renderTimeline([ms({ title: 'Only deadline', deadline: '2026-09-25' })])
+    expect(item('Only deadline').getAttribute('aria-label')).toBe('Aero: Only deadline, overdue')
   })
 
+  it('has a <title> tooltip with title and team', () => {
+    renderTimeline([ms({ title: 'Open one', goal: '2026-10-20', deadline: '2026-11-20', responsible: ['Sixten'] })])
+    const tip = item('Open one').querySelector('title')?.textContent ?? ''
+    expect(tip).toContain('Open one')
+    expect(tip).toContain('Aero')
+    expect(tip).toContain('Sixten')
+  })
+
+  it('shows a check glyph for done and an exclamation mark for overdue', () => {
+    renderTimeline([
+      ms({ title: 'Done one', done: true, goal: '2026-09-05' }),
+      ms({ title: 'Late one', goal: '2026-09-05', deadline: '2026-09-20' }),
+      ms({ title: 'Open one', goal: '2026-10-20' }),
+    ])
+    expect(item('Done one').textContent).toContain('✓')
+    expect(item('Done one').textContent).not.toContain('!')
+    expect(item('Late one').textContent).toContain('!')
+    expect(item('Late one').textContent).not.toContain('✓')
+    expect(item('Open one').textContent).not.toMatch(/[✓!]/)
+  })
+
+  it('draws the goal as a diamond path', () => {
+    renderTimeline([ms({ title: 'G', goal: '2026-10-05' })])
+    const goal = item('G').querySelector('[data-marker="goal"]')!
+    expect(goal.tagName.toLowerCase()).toBe('path')
+  })
+
+  it('hides deadline ticks by default and shows them after the "Show hard deadlines" toggle', () => {
+    renderTimeline([ms({ title: 'Both', goal: '2026-10-05', deadline: '2026-10-15' })])
+    expect(markers(item('Both'))).toEqual(['goal'])
+    const box = screen.getByRole('checkbox', { name: 'Show hard deadlines' }) as HTMLInputElement
+    expect(box.checked).toBe(false)
+    fireEvent.click(box)
+    expect(box.checked).toBe(true)
+    expect(markers(item('Both')).sort()).toEqual(['deadline', 'goal'])
+    fireEvent.click(box)
+    expect(markers(item('Both'))).toEqual(['goal'])
+  })
+
+  it('still draws the deadline tick of a deadline-only milestone while deadlines are hidden', () => {
+    renderTimeline([ms({ title: 'Only deadline', deadline: '2026-10-15' }), ms({ title: 'Only goal', goal: '2026-10-05' })])
+    expect(markers(item('Only deadline'))).toEqual(['deadline'])
+    expect(markers(item('Only goal'))).toEqual(['goal'])
+  })
+
+  it('draws car-critical glyphs larger than normal ones', () => {
+    renderTimeline([
+      ms({ title: 'Normal', goal: '2026-10-05' }),
+      ms({ title: 'Critical', goal: '2026-10-05', relevance: 'Car-critical' }),
+    ])
+    const d = (t: string) => item(t).querySelector('[data-marker="goal"]')!.getAttribute('d')
+    expect(d('Critical')).toBeTruthy()
+    expect(d('Critical')).not.toBe(d('Normal'))
+  })
+
+  it('marks only conflictKeys members with data-conflict="true"', () => {
+    const a = ms({ title: 'In conflict', goal: '2026-10-05' })
+    const b = ms({ title: 'Fine', goal: '2026-10-06' })
+    renderTimeline([a, b], { conflictKeys: new Set([a.key]) })
+    expect(item('In conflict').getAttribute('data-conflict')).toBe('true')
+    expect(item('Fine').getAttribute('data-conflict')).not.toBe('true')
+  })
+
+  it('has no conflict marks without conflictKeys', () => {
+    renderTimeline([ms({ title: 'Fine', goal: '2026-10-06' })])
+    expect(item('Fine').getAttribute('data-conflict')).not.toBe('true')
+  })
+})
+
+describe('Timeline selection', () => {
   it('calls onSelect with the clicked milestone and marks the selected item', () => {
     const a = ms({ title: 'A', goal: '2026-10-05' })
     const b = ms({ title: 'B', goal: '2026-10-06' })
@@ -113,14 +202,224 @@ describe('Timeline', () => {
     renderTimeline([a, b], { selectedKey: a.key, onSelect })
     expect(item('A').getAttribute('aria-pressed')).toBe('true')
     expect(item('B').getAttribute('aria-pressed')).not.toBe('true')
-
     fireEvent.click(item('B'))
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(b)
   })
 
-  it('renders imported text literally, never as HTML', () => {
-    const { container } = renderTimeline([ms({ team: '<b>x</b>', title: '<b>x</b>', goal: '2026-10-05' })])
-    expect(container.querySelector('b')).toBeNull()
-    expect(item('<b>x</b>').querySelector('title')?.textContent).toBe('<b>x</b>')
+  it('selects with Enter and Space', () => {
+    const a = ms({ title: 'A', goal: '2026-10-05' })
+    const onSelect = vi.fn()
+    renderTimeline([a], { onSelect })
+    expect(item('A').getAttribute('tabindex')).toBe('0')
+    fireEvent.keyDown(item('A'), { key: 'Enter' })
+    fireEvent.keyDown(item('A'), { key: ' ' })
+    expect(onSelect).toHaveBeenCalledTimes(2)
+    expect(onSelect).toHaveBeenCalledWith(a)
+  })
+})
+
+describe('Timeline lane collapse', () => {
+  it('hides a lane\'s items on collapse and flips the button to "Expand <team>"', () => {
+    renderTimeline([ms({ title: 'A1', team: 'Aero', goal: '2026-10-05' }), ms({ title: 'C1', team: 'Chassis', goal: '2026-10-05' })])
+    expect(queryItem('A1')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse Aero' }))
+    expect(queryItem('A1')).toBeNull()
+    expect(queryItem('C1', 'Chassis')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Collapse Aero' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Aero' }))
+    expect(queryItem('A1')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Collapse Aero' })).toBeTruthy()
+  })
+})
+
+describe('Timeline All teams lane', () => {
+  const shared = (team: string) =>
+    ms({ team, title: 'Brake review', goal: '2026-10-05', deadline: '2026-10-09' })
+
+  it('appears only when milestones are shared and shows a ×N teams badge', () => {
+    renderTimeline([shared('Aero'), shared('Chassis'), shared('HR')])
+    expect(screen.getByText('All teams')).toBeTruthy()
+    expect(screen.getByText(/×3 teams/)).toBeTruthy()
+    // Merged into one marker, not repeated in the team lanes.
+    expect(screen.getAllByRole('button', { name: /Brake review/ })).toHaveLength(1)
+  })
+
+  it('is absent without shared milestones (same title, different dates)', () => {
+    renderTimeline([
+      ms({ team: 'Aero', title: 'Brake review', goal: '2026-10-05' }),
+      ms({ team: 'Chassis', title: 'Brake review', goal: '2026-10-06' }),
+    ])
+    expect(screen.queryByText('All teams')).toBeNull()
+    expect(screen.queryByText(/×\d+ teams/)).toBeNull()
+    expect(screen.getAllByRole('button', { name: /Brake review/ })).toHaveLength(2)
+  })
+})
+
+describe('Timeline zoom', () => {
+  const data = () => [ms({ goal: '2026-09-01', deadline: '2026-12-01' })]
+
+  it('has a Zoom group with presets; Month is pressed by default', () => {
+    renderTimeline(data())
+    const group = screen.getByRole('group', { name: 'Zoom' })
+    expect(group.contains(screen.getByRole('button', { name: 'Month' }))).toBe(true)
+    expect(group.contains(screen.getByRole('button', { name: 'Today' }))).toBe(true)
+    expect(pressed()).toEqual(['Month'])
+  })
+
+  it('preset buttons set aria-pressed and scale the timeline', () => {
+    renderTimeline(data())
+    const month = scaleWidth()
+    zoom('2 weeks')
+    expect(pressed()).toEqual(['2 weeks'])
+    const two = scaleWidth()
+    zoom('Quarter')
+    expect(pressed()).toEqual(['Quarter'])
+    const quarter = scaleWidth()
+    zoom('Season')
+    expect(pressed()).toEqual(['Season'])
+    const season = scaleWidth()
+    expect(two).toBeGreaterThan(month)
+    expect(month).toBeGreaterThan(quarter)
+    expect(quarter).toBeGreaterThan(season)
+    expect(season).toBeGreaterThan(0)
+  })
+
+  it('Ctrl+wheel zooms continuously (no preset pressed); plain wheel does not', () => {
+    renderTimeline(data())
+    const before = scaleWidth()
+    fireEvent.wheel(scroller(), { deltaY: -200, clientX: 300 })
+    expect(scaleWidth()).toBe(before)
+    expect(pressed()).toEqual(['Month'])
+
+    fireEvent.wheel(scroller(), { ctrlKey: true, deltaY: -200, clientX: 300 })
+    const zoomedIn = scaleWidth()
+    expect(zoomedIn).toBeGreaterThan(before)
+    expect(pressed()).toEqual([])
+
+    fireEvent.wheel(scroller(), { ctrlKey: true, deltaY: 400, clientX: 300 })
+    expect(scaleWidth()).toBeLessThan(zoomedIn)
+  })
+
+  it('Ctrl+wheel is clamped to the zoom limits', () => {
+    renderTimeline(data())
+    for (let i = 0; i < 30; i++) fireEvent.wheel(scroller(), { ctrlKey: true, deltaY: 500, clientX: 0 })
+    const min = scaleWidth()
+    fireEvent.wheel(scroller(), { ctrlKey: true, deltaY: 500, clientX: 0 })
+    expect(scaleWidth()).toBe(min)
+    for (let i = 0; i < 60; i++) fireEvent.wheel(scroller(), { ctrlKey: true, deltaY: -500, clientX: 0 })
+    const max = scaleWidth()
+    fireEvent.wheel(scroller(), { ctrlKey: true, deltaY: -500, clientX: 0 })
+    expect(scaleWidth()).toBe(max)
+  })
+
+  it('keyboard + and - zoom, but not while typing in an input', () => {
+    renderTimeline(data())
+    const before = scaleWidth()
+    fireEvent.keyDown(document.body, { key: '+' })
+    const zoomedIn = scaleWidth()
+    expect(zoomedIn).toBeGreaterThan(before)
+    fireEvent.keyDown(document.body, { key: '-' })
+    fireEvent.keyDown(document.body, { key: '-' })
+    expect(scaleWidth()).toBeLessThan(zoomedIn)
+
+    const box = screen.getByRole('checkbox', { name: 'Show hard deadlines' })
+    const w = scaleWidth()
+    fireEvent.keyDown(box, { key: '+' })
+    expect(scaleWidth()).toBe(w)
+  })
+
+  it('the Today button re-centres on today', () => {
+    renderTimeline(data())
+    scroller().scrollLeft = 5000
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+    expect(scroller().scrollLeft).not.toBe(5000)
+    scroller().scrollLeft = 0
+    fireEvent.keyDown(document.body, { key: 't' })
+    expect(scroller().scrollLeft).toBeGreaterThan(0)
+  })
+})
+
+describe('Timeline clusters', () => {
+  const close = (n: number, extra: Partial<Milestone> = {}) =>
+    Array.from({ length: n }, (_, i) =>
+      ms({ title: `Close ${i + 1}`, goal: `2026-10-0${i + 3}`, ...extra }),
+    )
+
+  it('shows a "+N" bubble at season zoom for 3+ close items and hides them individually', () => {
+    renderTimeline(close(4))
+    zoom('Season')
+    const bubble = screen.getByRole('button', { name: /^4 milestones around .+, zoom in$/ })
+    expect(bubble.textContent).toContain('+4')
+    expect(screen.getByText('+4')).toBeTruthy()
+    expect(queryItem('Close 1')).toBeNull()
+  })
+
+  it('does not cluster two close items', () => {
+    renderTimeline(close(2))
+    zoom('Season')
+    expect(screen.queryByText(/^\+\d+$/)).toBeNull()
+    expect(queryItem('Close 1')).toBeTruthy()
+    expect(queryItem('Close 2')).toBeTruthy()
+  })
+
+  it('does not cluster at month zoom', () => {
+    renderTimeline(close(4))
+    expect(screen.queryByText(/^\+\d+$/)).toBeNull()
+    expect(queryItem('Close 1')).toBeTruthy()
+  })
+
+  it('never clusters the selected milestone', () => {
+    const items = close(3)
+    renderTimeline(items, { selectedKey: items[1].key })
+    zoom('Season')
+    expect(queryItem('Close 2')).toBeTruthy()
+    expect(screen.queryByText('+3')).toBeNull()
+  })
+
+  it('clicking the bubble switches to the 2 weeks preset', () => {
+    renderTimeline(close(3))
+    zoom('Season')
+    fireEvent.click(screen.getByRole('button', { name: /^3 milestones around .+, zoom in$/ }))
+    expect(pressed()).toEqual(['2 weeks'])
+    expect(screen.queryByText('+3')).toBeNull()
+    expect(queryItem('Close 1')).toBeTruthy()
+  })
+})
+
+describe('Timeline drag pan', () => {
+  it('dragging the background scrolls the container', () => {
+    renderTimeline([ms({ title: 'A', goal: '2026-10-05' })])
+    scroller().scrollLeft = 100
+    fireEvent.pointerDown(scroller(), { clientX: 200, clientY: 50, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(scroller(), { clientX: 150, clientY: 50, pointerId: 1 })
+    fireEvent.pointerUp(scroller(), { clientX: 150, clientY: 50, pointerId: 1 })
+    expect(scroller().scrollLeft).toBe(150)
+  })
+
+  it('a drag of more than 4 px does not select; a plain click does', () => {
+    const a = ms({ title: 'A', goal: '2026-10-05' })
+    const onSelect = vi.fn()
+    renderTimeline([a], { onSelect })
+    fireEvent.pointerDown(scroller(), { clientX: 200, clientY: 50, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(scroller(), { clientX: 190, clientY: 50, pointerId: 1 })
+    fireEvent.pointerUp(scroller(), { clientX: 190, clientY: 50, pointerId: 1 })
+    fireEvent.click(item('A'))
+    expect(onSelect).not.toHaveBeenCalled()
+
+    fireEvent.pointerDown(item('A'), { clientX: 300, clientY: 50, button: 0, pointerId: 1 })
+    fireEvent.pointerUp(item('A'), { clientX: 300, clientY: 50, pointerId: 1 })
+    fireEvent.click(item('A'))
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(a)
+  })
+
+  it('a movement of at most 4 px still counts as a click', () => {
+    const a = ms({ title: 'A', goal: '2026-10-05' })
+    const onSelect = vi.fn()
+    renderTimeline([a], { onSelect })
+    fireEvent.pointerDown(item('A'), { clientX: 200, clientY: 50, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(scroller(), { clientX: 203, clientY: 50, pointerId: 1 })
+    fireEvent.pointerUp(scroller(), { clientX: 203, clientY: 50, pointerId: 1 })
+    fireEvent.click(item('A'))
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(a)
   })
 })

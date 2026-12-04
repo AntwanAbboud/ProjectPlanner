@@ -6,8 +6,12 @@ import {
   groupByTeam,
   milestoneSpan,
   milestoneStatus,
-  ticks,
   timeRange,
+  clampPpd,
+  presetFor,
+  monthCells,
+  weekCells,
+  weekendDays,
 } from './timeline'
 import type { Milestone } from './types'
 
@@ -30,8 +34,34 @@ function ms(p: Partial<Milestone> = {}): Milestone {
 }
 
 describe('PX_PER_DAY', () => {
-  it('is 40 / 12 / 4 for week / month / season', () => {
-    expect(PX_PER_DAY).toEqual({ week: 40, month: 12, season: 4 })
+  it('is 60 / 24 / 9 / 4 for 2weeks / month / quarter / season', () => {
+    expect(PX_PER_DAY).toEqual({ '2weeks': 60, month: 24, quarter: 9, season: 4 })
+  })
+})
+
+describe('clampPpd', () => {
+  it('clamps to [2, 80]', () => {
+    expect(clampPpd(1)).toBe(2)
+    expect(clampPpd(-5)).toBe(2)
+    expect(clampPpd(100)).toBe(80)
+    expect(clampPpd(2)).toBe(2)
+    expect(clampPpd(80)).toBe(80)
+    expect(clampPpd(24.5)).toBe(24.5)
+  })
+})
+
+describe('presetFor', () => {
+  it('returns the preset on an exact match', () => {
+    expect(presetFor(60)).toBe('2weeks')
+    expect(presetFor(24)).toBe('month')
+    expect(presetFor(9)).toBe('quarter')
+    expect(presetFor(4)).toBe('season')
+  })
+
+  it('returns undefined otherwise', () => {
+    expect(presetFor(24.0001)).toBeUndefined()
+    expect(presetFor(10)).toBeUndefined()
+    expect(presetFor(0)).toBeUndefined()
   })
 })
 
@@ -106,38 +136,53 @@ describe('dayOffset', () => {
   })
 })
 
-describe('ticks', () => {
-  it('week/month zoom: every Monday in range, labelled "d MMM"', () => {
-    const range = { start: '2026-09-01', end: '2026-09-30' } // Tue → Wed
-    const expected = [
-      { date: '2026-09-07', label: '7 Sep' },
-      { date: '2026-09-14', label: '14 Sep' },
-      { date: '2026-09-21', label: '21 Sep' },
-      { date: '2026-09-28', label: '28 Sep' },
-    ]
-    expect(ticks(range, 'week')).toEqual(expected)
-    expect(ticks(range, 'month')).toEqual(expected)
-  })
-
-  it('is inclusive of range start and end', () => {
-    expect(ticks({ start: '2026-09-07', end: '2026-09-21' }, 'week').map((t) => t.date)).toEqual([
-      '2026-09-07',
-      '2026-09-14',
-      '2026-09-21',
-    ])
-    expect(ticks({ start: '2026-09-01', end: '2026-11-01' }, 'season').map((t) => t.date)).toEqual([
-      '2026-09-01',
-      '2026-10-01',
-      '2026-11-01',
-    ])
-  })
-
-  it('season zoom: 1st of each month, labelled "MMM yyyy"', () => {
-    expect(ticks({ start: '2026-11-15', end: '2027-02-10' }, 'season')).toEqual([
+describe('monthCells', () => {
+  it('lists the first of each month across a year boundary, labelled "MMM yyyy"', () => {
+    expect(monthCells({ start: '2026-11-01', end: '2027-02-10' })).toEqual([
+      { date: '2026-11-01', label: 'Nov 2026' },
       { date: '2026-12-01', label: 'Dec 2026' },
       { date: '2027-01-01', label: 'Jan 2027' },
       { date: '2027-02-01', label: 'Feb 2027' },
     ])
+  })
+
+  it('still lists every later month when the range starts mid-month', () => {
+    const cells = monthCells({ start: '2026-11-15', end: '2027-02-10' })
+    expect(cells).toContainEqual({ date: '2026-12-01', label: 'Dec 2026' })
+    expect(cells).toContainEqual({ date: '2027-01-01', label: 'Jan 2027' })
+    expect(cells).toContainEqual({ date: '2027-02-01', label: 'Feb 2027' })
+    expect(cells.some((c) => c.date > '2027-02-10')).toBe(false)
+  })
+})
+
+describe('weekCells', () => {
+  it('lists Mondays with ISO week numbers around week 53 / week 1', () => {
+    expect(weekCells({ start: '2026-12-28', end: '2027-01-11' })).toEqual([
+      { date: '2026-12-28', week: 53 },
+      { date: '2027-01-04', week: 1 },
+      { date: '2027-01-11', week: 2 },
+    ])
+  })
+
+  it('only returns Mondays', () => {
+    const cells = weekCells({ start: '2026-09-07', end: '2026-10-05' })
+    expect(cells.map((c) => c.date)).toEqual(['2026-09-07', '2026-09-14', '2026-09-21', '2026-09-28', '2026-10-05'])
+    expect(cells.map((c) => c.week)).toEqual([37, 38, 39, 40, 41])
+  })
+
+  it('does not return Mondays after the range end', () => {
+    expect(weekCells({ start: '2026-09-07', end: '2026-09-13' }).map((c) => c.date)).toEqual(['2026-09-07'])
+  })
+})
+
+describe('weekendDays', () => {
+  it('lists every Saturday in the range, inclusive of both ends', () => {
+    expect(weekendDays({ start: '2026-10-03', end: '2026-10-17' })).toEqual(['2026-10-03', '2026-10-10', '2026-10-17'])
+  })
+
+  it('has none outside the range', () => {
+    expect(weekendDays({ start: '2026-10-01', end: '2026-10-20' })).toEqual(['2026-10-03', '2026-10-10', '2026-10-17'])
+    expect(weekendDays({ start: '2026-10-05', end: '2026-10-09' })).toEqual([])
   })
 })
 

@@ -40,6 +40,7 @@ function Shell() {
   const visible = result ? applyFilters(result.milestones, filters, today) : []
   const visibleKeys = new Set(visible.map((m) => m.key))
   const conflicts = result ? detectConflicts(result.milestones, today).filter((c) => c.keys.some((k) => visibleKeys.has(k))) : []
+  const conflictKeys = new Set(conflicts.flatMap((c) => c.keys))
   const selected = result?.milestones.find((m) => m.key === selectedKey)
 
   useEffect(() => {
@@ -122,7 +123,7 @@ function Shell() {
             </div>
             <section className="main">
               {view === 'timeline' ? (
-                <Timeline milestones={visible} today={today} selectedKey={selectedKey} onSelect={toggle} />
+                <Timeline milestones={visible} today={today} selectedKey={selectedKey} conflictKeys={conflictKeys} onSelect={toggle} />
               ) : view === 'conflicts' ? (
                 <Conflicts conflicts={conflicts} milestones={result.milestones} onShow={showConflict} />
               ) : (

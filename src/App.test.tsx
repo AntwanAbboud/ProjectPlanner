@@ -116,14 +116,14 @@ describe('App', () => {
     ])
     fireEvent.change(screen.getByLabelText('Import CSV files'), { target: { files: [aero] } })
 
-    const kickoff = await screen.findByRole('button', { name: 'Aero kickoff' })
-    expect(screen.getByRole('button', { name: 'Wing concept' })).toBeTruthy()
+    const kickoff = await screen.findByRole('button', { name: /Aero kickoff/ })
+    expect(screen.getByRole('button', { name: /Wing concept/ })).toBeTruthy()
     expect(screen.queryByRole('complementary')).toBeNull()
 
     fireEvent.click(kickoff)
     const panel = screen.getByRole('complementary')
-    expect(within(panel).getByRole('heading', { level: 2, name: 'Aero kickoff' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Aero kickoff' }).getAttribute('aria-pressed')).toBe('true')
+    expect(within(panel).getByRole('heading', { level: 2, name: /Aero kickoff/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Aero kickoff/ }).getAttribute('aria-pressed')).toBe('true')
 
     fireEvent.click(within(panel).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('complementary')).toBeNull()
@@ -134,9 +134,9 @@ describe('App', () => {
     fireEvent.change(screen.getByLabelText('Import CSV files'), {
       target: { files: [csvFile('Aero', ['Aero kickoff,26/09/2026,30/09/2026,Daniel,FALSE,,,'])] },
     })
-    fireEvent.click(await screen.findByRole('button', { name: 'Aero kickoff' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Aero kickoff/ }))
     expect(screen.getByRole('complementary')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Aero kickoff' }))
+    fireEvent.click(screen.getByRole('button', { name: /Aero kickoff/ }))
     expect(screen.queryByRole('complementary')).toBeNull()
   })
 
@@ -152,7 +152,7 @@ describe('App', () => {
       stubFetch({ [LATEST]: json(LATEST_DATA) })
       render(<App />)
       expect(await screen.findByText(new RegExp(`Data as of ${LATEST_DATA.fetchedAt}`))).toBeTruthy()
-      expect(await screen.findByRole('button', { name: 'Stored milestone' })).toBeTruthy()
+      expect(await screen.findByRole('button', { name: /Stored milestone/ })).toBeTruthy()
       expect(screen.queryByText(HINT)).toBeNull()
     })
 
@@ -190,11 +190,11 @@ describe('App', () => {
         'https://x/aero': () => new Response(AERO_CSV, { status: 200 }),
       })
       render(<App />)
-      await screen.findByRole('button', { name: 'Stored milestone' })
+      await screen.findByRole('button', { name: /Stored milestone/ })
       fireEvent.click(await screen.findByRole('button', { name: 'Refresh from sheet' }))
 
-      expect(await screen.findByRole('button', { name: 'Live milestone' })).toBeTruthy()
-      expect(screen.queryByRole('button', { name: 'Stored milestone' })).toBeNull()
+      expect(await screen.findByRole('button', { name: /Live milestone/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Stored milestone/ })).toBeNull()
       expect(screen.queryByRole('alert')).toBeNull()
       expect(fetchMock).toHaveBeenCalledWith('https://x/aero', expect.anything())
     })
@@ -206,25 +206,25 @@ describe('App', () => {
         'https://x/aero': () => new Response('boom', { status: 500 }),
       })
       render(<App />)
-      await screen.findByRole('button', { name: 'Stored milestone' })
+      await screen.findByRole('button', { name: /Stored milestone/ })
       fireEvent.click(await screen.findByRole('button', { name: 'Refresh from sheet' }))
 
       const alert = await screen.findByRole('alert')
       const link = within(alert).getByRole('link') as HTMLAnchorElement
       expect(link.href).toMatch(/github\.com\/.+\/actions/)
-      expect(screen.getByRole('button', { name: 'Stored milestone' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /Stored milestone/ })).toBeTruthy()
       expect(screen.getByText(new RegExp(`Data as of ${LATEST_DATA.fetchedAt}`))).toBeTruthy()
     })
 
     it('CSV upload replaces loaded data', async () => {
       stubFetch({ [LATEST]: json(LATEST_DATA) })
       render(<App />)
-      await screen.findByRole('button', { name: 'Stored milestone' })
+      await screen.findByRole('button', { name: /Stored milestone/ })
       fireEvent.change(screen.getByLabelText('Import CSV files'), {
         target: { files: [csvFile('Aero', ['Uploaded one,26/09/2026,30/09/2026,Daniel,FALSE,,,'])] },
       })
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Uploaded one' })).toBeTruthy())
-      expect(screen.queryByRole('button', { name: 'Stored milestone' })).toBeNull()
+      await waitFor(() => expect(screen.getByRole('button', { name: /Uploaded one/ })).toBeTruthy())
+      expect(screen.queryByRole('button', { name: /Stored milestone/ })).toBeNull()
     })
   })
 
@@ -256,10 +256,10 @@ describe('App', () => {
     it('applies filters from the hash on load', async () => {
       window.location.hash = '#team=Aero&who=Daniel'
       render(<App />)
-      expect(await screen.findByRole('button', { name: 'Wing concept' })).toBeTruthy()
-      expect(screen.queryByRole('button', { name: 'Brake duct' })).toBeNull()
-      expect(screen.queryByRole('button', { name: 'Recruit drivers' })).toBeNull()
-      expect(screen.queryByRole('button', { name: 'Frame jig' })).toBeNull()
+      expect(await screen.findByRole('button', { name: /Wing concept/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Brake duct/ })).toBeNull()
+      expect(screen.queryByRole('button', { name: /Recruit drivers/ })).toBeNull()
+      expect(screen.queryByRole('button', { name: /Frame jig/ })).toBeNull()
     })
 
     it('shows the filter controls reflecting the hash', async () => {
@@ -273,28 +273,28 @@ describe('App', () => {
 
     it('changing a filter updates location.hash and the visible milestones', async () => {
       render(<App />)
-      await screen.findByRole('button', { name: 'Wing concept' })
+      await screen.findByRole('button', { name: /Wing concept/ })
       fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'brake' } })
       await waitFor(() => expect(window.location.hash).toBe('#q=brake'))
-      expect(screen.getByRole('button', { name: 'Brake duct' })).toBeTruthy()
-      expect(screen.queryByRole('button', { name: 'Wing concept' })).toBeNull()
+      expect(screen.getByRole('button', { name: /Brake duct/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Wing concept/ })).toBeNull()
     })
 
     it('Clear resets the filters and the hash', async () => {
       window.location.hash = '#q=brake'
       render(<App />)
-      await screen.findByRole('button', { name: 'Brake duct' })
+      await screen.findByRole('button', { name: /Brake duct/ })
       fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
       await waitFor(() => expect(['', '#']).toContain(window.location.hash))
-      expect(screen.getByRole('button', { name: 'Wing concept' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /Wing concept/ })).toBeTruthy()
     })
 
     it('reacts to hashchange (back/forward or pasted link)', async () => {
       render(<App />)
-      await screen.findByRole('button', { name: 'Wing concept' })
+      await screen.findByRole('button', { name: /Wing concept/ })
       window.location.hash = '#team=Chassis'
-      expect(await screen.findByRole('button', { name: 'Frame jig' })).toBeTruthy()
-      expect(screen.queryByRole('button', { name: 'Wing concept' })).toBeNull()
+      expect(await screen.findByRole('button', { name: /Frame jig/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Wing concept/ })).toBeNull()
       expect((screen.getByLabelText('Team') as HTMLSelectElement).selectedOptions[0].value).toBe('Chassis')
     })
 
@@ -309,7 +309,7 @@ describe('App', () => {
     it('switching tabs updates the hash and keeps the filters', async () => {
       window.location.hash = '#team=Aero'
       render(<App />)
-      await screen.findByRole('button', { name: 'Wing concept' })
+      await screen.findByRole('button', { name: /Wing concept/ })
       fireEvent.click(tab('Upcoming'))
       await waitFor(() => expect(window.location.hash).toBe('#view=upcoming&team=Aero'))
       expect(await screen.findByText('Week of 2026-12-07')).toBeTruthy()
@@ -330,16 +330,16 @@ describe('App', () => {
     it('a range preset in the hash is relative to today (2w = 2026-12-04..2026-12-18)', async () => {
       window.location.hash = '#range=2w'
       render(<App />)
-      expect(await screen.findByRole('button', { name: 'Frame jig' })).toBeTruthy() // due 12-16
+      expect(await screen.findByRole('button', { name: /Frame jig/ })).toBeTruthy() // due 12-16
       window.location.hash = '#range=2w&q=nothing-matches'
-      await waitFor(() => expect(screen.queryByRole('button', { name: 'Frame jig' })).toBeNull())
+      await waitFor(() => expect(screen.queryByRole('button', { name: /Frame jig/ })).toBeNull())
     })
 
     it('ignores a garbage hash and shows everything', async () => {
       window.location.hash = '#view=bogus&team=&range=x&%'
       render(<App />)
-      expect(await screen.findByRole('button', { name: 'Wing concept' })).toBeTruthy()
-      expect(screen.getByRole('button', { name: 'Frame jig' })).toBeTruthy()
+      expect(await screen.findByRole('button', { name: /Wing concept/ })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /Frame jig/ })).toBeTruthy()
     })
   })
 
@@ -370,13 +370,13 @@ describe('App', () => {
 
     it('the Conflicts tab shows the number of conflicts', async () => {
       render(<App />)
-      await screen.findByRole('button', { name: 'Fine one' })
+      await screen.findByRole('button', { name: /Fine one/ })
       expect(tab(/Conflicts/).textContent).toMatch(/Conflicts.*2/)
     })
 
     it('switching to Conflicts lists them and updates the hash', async () => {
       render(<App />)
-      await screen.findByRole('button', { name: 'Fine one' })
+      await screen.findByRole('button', { name: /Fine one/ })
       fireEvent.click(tab(/Conflicts/))
       await waitFor(() => expect(window.location.hash).toBe('#view=conflicts'))
       expect(await screen.findAllByRole('button', { name: /Show on timeline/ })).toHaveLength(2)
@@ -399,14 +399,21 @@ describe('App', () => {
       expect(screen.queryByText(/Odd dates/)).toBeNull()
     })
 
+    it('rings timeline items that are in a conflict (data-conflict) and only those', async () => {
+      render(<App />)
+      expect((await screen.findByRole('button', { name: /Late brake/ })).getAttribute('data-conflict')).toBe('true')
+      expect(screen.getByRole('button', { name: /Odd dates/ }).getAttribute('data-conflict')).toBe('true')
+      expect(screen.getByRole('button', { name: /Fine one/ }).getAttribute('data-conflict')).not.toBe('true')
+    })
+
     it('"Show on timeline" switches to the timeline, keeps filters and selects the milestone', async () => {
       window.location.hash = '#view=conflicts&team=Aero'
       render(<App />)
       fireEvent.click((await screen.findAllByRole('button', { name: /Show on timeline/ }))[0])
       await waitFor(() => expect(window.location.hash).toBe('#team=Aero'))
-      const item = await screen.findByRole('button', { name: 'Late brake' })
+      const item = await screen.findByRole('button', { name: /Late brake/ })
       expect(item.getAttribute('aria-pressed')).toBe('true')
-      expect(within(screen.getByRole('complementary')).getByRole('heading', { level: 2, name: 'Late brake' })).toBeTruthy()
+      expect(within(screen.getByRole('complementary')).getByRole('heading', { level: 2, name: /Late brake/ })).toBeTruthy()
     })
   })
 
@@ -459,9 +466,9 @@ describe('App', () => {
       render(<App />)
       fireEvent.click(await tile('1 overdue'))
       await waitFor(() => expect(window.location.hash).toBe('#status=overdue'))
-      expect(await screen.findByRole('button', { name: 'Aero late' })).toBeTruthy()
-      expect(screen.queryByRole('button', { name: 'Aero soon' })).toBeNull()
-      expect(screen.queryByRole('button', { name: 'HR odd dates' })).toBeNull()
+      expect(await screen.findByRole('button', { name: /Aero late/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Aero soon/ })).toBeNull()
+      expect(screen.queryByRole('button', { name: /HR odd dates/ })).toBeNull()
     })
 
     it('"conflicts" opens the Conflicts view', async () => {
@@ -487,7 +494,7 @@ describe('App', () => {
 
     it.each([
       ['due', '2 due this week', '#view=upcoming&range=week', () => screen.findByRole('button', { name: /Aero soon/ })],
-      ['overdue', '1 overdue', '#status=overdue', () => screen.findByRole('button', { name: 'Aero late' })],
+      ['overdue', '1 overdue', '#status=overdue', () => screen.findByRole('button', { name: /Aero late/ })],
       ['conflicts', '2 conflicts', '#view=conflicts', () => screen.findAllByRole('button', { name: /Show on timeline/ })],
     ])('reloading with the hash from the %s tile shows the same view', async (_id, name, hash, expectShown) => {
       render(<App />)
@@ -502,8 +509,8 @@ describe('App', () => {
     it('the "overdue" reload shows only overdue items and the "due" reload only this week', async () => {
       window.location.hash = '#status=overdue'
       render(<App />)
-      expect(await screen.findByRole('button', { name: 'Aero late' })).toBeTruthy()
-      expect(screen.queryByRole('button', { name: 'HR soon' })).toBeNull()
+      expect(await screen.findByRole('button', { name: /Aero late/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /HR soon/ })).toBeNull()
       cleanup()
       window.location.hash = '#view=upcoming&range=week'
       render(<App />)

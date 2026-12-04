@@ -1,150 +1,270 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import type { Milestone } from '../domain/types'
+import { mergeShared } from '../domain/allTeams'
+import { teamColor } from '../domain/teamColors'
 import {
   PX_PER_DAY,
+  clampPpd,
   dayOffset,
+  formatDate,
   groupByTeam,
   milestoneSpan,
   milestoneStatus,
-  ticks,
+  monthCells,
+  presetFor,
   timeRange,
-  type Status,
-  type Zoom,
+  weekCells,
+  type Preset,
 } from '../domain/timeline'
-import { packRows } from './timelineLayout'
+import { LaneGroup } from './TimelineLane'
+import { itemRight, layoutLane, type Item, type Lane, type LaidLane } from './timelineLayout'
 
-const ZOOMS: { zoom: Zoom; label: string }[] = [
-  { zoom: 'week', label: 'Week' },
-  { zoom: 'month', label: 'Month' },
-  { zoom: 'season', label: 'Season' },
+const PRESETS: { preset: Preset; label: string }[] = [
+  { preset: '2weeks', label: '2 weeks' },
+  { preset: 'month', label: 'Month' },
+  { preset: 'quarter', label: 'Quarter' },
+  { preset: 'season', label: 'Season' },
 ]
-const LABEL_W = 130 // left column for lane labels
-const AXIS_H = 24
-const ROW_H = 22
-const LANE_PAD = 6
-const MARKER = 5 // marker half-size
-const CHAR_W = 6.5 // estimated label width per character
-const COLORS: Record<Status, string> = { open: '#2563eb', overdue: '#dc2626', done: '#9ca3af' }
-
-/** Lanes per team (first-seen order); items packed into sub-rows so labels don't overlap. */
-function layoutLanes(dated: Milestone[], x: (date: string) => number) {
-  let top = AXIS_H
-  let maxRight = 0
-  const lanes = groupByTeam(dated).map(({ team, milestones }) => {
-    const items = milestones.map((m) => {
-      const span = milestoneSpan(m)!
-      const x1 = x(span.start)
-      const x2 = x(span.end)
-      const right = x2 + MARKER + 4 + m.title.length * CHAR_W
-      maxRight = Math.max(maxRight, right)
-      return { m, x1, x2, right }
-    })
-    const rows = packRows(items.map((it) => ({ start: it.x1 - MARKER, end: it.right })), 8)
-    const height = (Math.max(0, ...rows) + 1) * ROW_H + 2 * LANE_PAD
-    const laneTop = top
-    top += height
-    return {
-      team,
-      top: laneTop,
-      height,
-      items: items.map((it, i) => ({ ...it, cy: laneTop + LANE_PAD + rows[i] * ROW_H + ROW_H / 2 })),
-    }
-  })
-  return { lanes, height: top, maxRight }
-}
+const LABEL_W = 170 // sticky lane-label column
+const HEAD_ROW = 18
+const ALL_TEAMS = 'All teams'
+const DRAG_THRESHOLD = 4
+const KEY_ZOOM = 1.25
 
 type Props = {
   milestones: Milestone[]
   today: string
   selectedKey?: string
+  conflictKeys?: Set<string>
   onSelect: (m: Milestone) => void
 }
 
-export function Timeline({ milestones, today, selectedKey, onSelect }: Props) {
-  const [zoom, setZoom] = useState<Zoom>('month')
-  const [scrollX, setScrollX] = useState(0)
+export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelect }: Props) {
+  const [ppd, setPpd] = useState(PX_PER_DAY.month)
+  const [showDeadlines, setShowDeadlines] = useState(false)
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const scroller = useRef<HTMLDivElement>(null)
 
-  const ppd = PX_PER_DAY[zoom]
   const range = timeRange(milestones, today)
-  const x = (date: string) => LABEL_W + (dayOffset(date, range.start) + 0.5) * ppd
-  const todayX = x(today)
+  const x = (date: string) => (dayOffset(date, range.start) + 0.5) * ppd
+  const todayDays = dayOffset(today, range.start) + 0.5
+  const todayX = todayDays * ppd
 
   const dated = milestones.filter((m) => milestoneSpan(m))
   const undated = milestones.length - dated.length
+  const { shared, rest } = mergeShared(dated)
 
-  const { lanes, height, maxRight } = layoutLanes(dated, x)
-  const width = Math.ceil(Math.max(x(range.end) + ppd, maxRight + 8))
+  const detail = (m: Milestone) =>
+    [m.title, m.team, [m.goal, m.deadline].filter(Boolean).map((d) => formatDate(d!)).join(' → '), m.responsible.join(', '), milestoneStatus(m, today)]
+      .filter(Boolean)
+      .join('\n')
+  const toItem = (m: Milestone): Item => ({
+    id: m.key, team: m.team, title: m.title, goal: m.goal, deadline: m.deadline,
+    status: milestoneStatus(m, today), critical: m.relevance === 'Car-critical',
+    conflict: !!conflictKeys?.has(m.key), selected: m.key === selectedKey,
+    color: teamColor(m.team), milestones: [m], tooltip: detail(m),
+  })
+  const sharedItems: Item[] = shared.map((s) => ({
+    id: s.key, team: ALL_TEAMS, title: s.title, goal: s.goal, deadline: s.deadline,
+    status: milestoneStatus(s, today), critical: s.milestones.some((m) => m.relevance === 'Car-critical'),
+    conflict: s.milestones.some((m) => conflictKeys?.has(m.key)), selected: s.milestones.some((m) => m.key === selectedKey),
+    color: 'var(--accent)', milestones: s.milestones, badge: `×${s.teams.length} teams`,
+    tooltip: [s.title, s.teams.join(', '), milestoneStatus(s, today)].join('\n'),
+  }))
+  const lanes: Lane[] = groupByTeam(rest).map(({ team, milestones: ms }) => ({
+    id: team, name: team, color: teamColor(team), items: ms.map(toItem),
+  }))
+  const pinned: Lane[] = sharedItems.length ? [{ id: ALL_TEAMS, name: ALL_TEAMS, color: 'var(--accent)', items: sharedItems }] : []
+
+  const stack = (ls: Lane[]): { laid: LaidLane[]; height: number } => {
+    let top = 0
+    const laid = ls.map((l) => {
+      const lane = layoutLane(l, collapsed.has(l.id), top, ppd, x, showDeadlines)
+      top += lane.height
+      return lane
+    })
+    return { laid, height: top }
+  }
+  const pin = stack(pinned)
+  const body = stack(lanes)
+  const width = Math.ceil(Math.max(x(range.end) + ppd, ...pin.laid.map(itemRight), ...body.laid.map(itemRight)) + 8)
+
+  // Latest values for the native listeners and layout effects below.
+  const live = useRef({ ppd, todayDays })
+  useLayoutEffect(() => {
+    live.current = { ppd, todayDays }
+  })
+  // Date (as fractional days from range.start) to keep at viewport x `v` once the new scale renders.
+  const pending = useRef<{ days: number; v: number } | null>(null)
+  const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null)
+  const swallowClick = useRef(false)
+
+  const focusV = (frac: number) => {
+    const w = scroller.current?.clientWidth ?? 0
+    return LABEL_W + Math.max(0, w - LABEL_W) * frac
+  }
+  const place = (days: number, v: number) => {
+    if (scroller.current) scroller.current.scrollLeft = Math.max(0, days * live.current.ppd - (v - LABEL_W))
+  }
+  const goToday = () => place(live.current.todayDays, focusV(1 / 3))
+  const setScale = (next: number, days: number, v: number) => {
+    if (next === live.current.ppd) return false
+    pending.current = { days, v }
+    live.current.ppd = next
+    setPpd(next)
+    return true
+  }
+  const zoomBy = (factor: number, v: number) => {
+    const el = scroller.current
+    if (!el) return
+    const cur = live.current.ppd
+    const days = pending.current?.days ?? (el.scrollLeft + v - LABEL_W) / cur
+    setScale(clampPpd(cur * factor), days, v)
+  }
+  const choosePreset = (p: Preset) => {
+    if (!setScale(PX_PER_DAY[p], live.current.todayDays, focusV(1 / 3))) goToday()
+  }
+  const zoomToDay = (day: number) => setScale(PX_PER_DAY['2weeks'], day + 0.5, focusV(1 / 2))
 
   useLayoutEffect(() => {
-    const el = scroller.current
-    if (el) el.scrollLeft = Math.max(0, todayX - LABEL_W - el.clientWidth / 3)
-    // todayX only changes with zoom or a new data range, so user scrolling isn't overridden.
-  }, [todayX])
+    if (!pending.current) return
+    place(pending.current.days, pending.current.v)
+    pending.current = null
+  }, [ppd]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Put today at ~1/3 of the viewport when the data range changes (not on user scroll).
+  useLayoutEffect(goToday, [range.start, range.end]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const el = scroller.current!
+    // React's onWheel is passive; Ctrl+wheel must preventDefault to stop browser page zoom.
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault()
+        zoomBy(Math.exp(-e.deltaY * 0.002), e.clientX - el.getBoundingClientRect().left)
+      } else if (e.shiftKey) {
+        e.preventDefault()
+        el.scrollLeft += e.deltaX || e.deltaY
+      }
+    }
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (e.ctrlKey || e.metaKey || e.altKey || t.closest?.('input, select, textarea, [contenteditable]')) return
+      if (e.key === '+' || e.key === '=') zoomBy(KEY_ZOOM, focusV(1 / 2))
+      else if (e.key === '-' || e.key === '_') zoomBy(1 / KEY_ZOOM, focusV(1 / 2))
+      else if (e.key === 't') goToday()
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    document.addEventListener('keydown', onKey)
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    swallowClick.current = false
+    const el = e.currentTarget
+    if (e.button !== 0 || (e.target as Element).closest('[role=button], button, input, label')) return
+    drag.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, moved: false }
+  }
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    if (!d) return
+    const dx = e.clientX - d.x
+    const dy = e.clientY - d.y
+    if (!d.moved && Math.hypot(dx, dy) <= DRAG_THRESHOLD) return
+    if (!d.moved) e.currentTarget.setPointerCapture?.(e.pointerId)
+    d.moved = true
+    e.currentTarget.scrollLeft = d.left - dx
+    e.currentTarget.scrollTop = d.top - dy
+  }
+  const endDrag = () => {
+    swallowClick.current = !!drag.current?.moved
+    drag.current = null
+  }
+
+  const toggleLane = (id: string) =>
+    setCollapsed((c) => {
+      const n = new Set(c)
+      if (!n.delete(id)) n.add(id)
+      return n
+    })
+  const labels = (laid: LaidLane[]) =>
+    laid.map((l) => (
+      <div key={l.id} className="tl-lane-label" style={{ top: l.top, height: l.height }}>
+        <button type="button" aria-label={`${l.collapsed ? 'Expand' : 'Collapse'} ${l.name}`} onClick={() => toggleLane(l.id)}>
+          {l.collapsed ? '▸' : '▾'}
+        </button>
+        <span className="tl-dot" style={{ background: l.color }} />
+        <span className="tl-lane-name">{l.name}</span>{' '}
+        <span className="tl-count">{l.items.filter((it) => it.status !== 'done').length}</span>
+      </div>
+    ))
+  const group = (g: { laid: LaidLane[]; height: number }) => (
+    <LaneGroup
+      lanes={g.laid} width={width} height={g.height} range={range} ppd={ppd} x={x} todayX={todayX}
+      showDeadlines={showDeadlines} onSelect={onSelect} onZoomTo={zoomToDay}
+    />
+  )
 
   return (
     <section>
-      <div role="group" aria-label="Zoom" style={{ marginBottom: 8 }}>
-        {ZOOMS.map((z) => (
-          <button key={z.zoom} type="button" aria-pressed={zoom === z.zoom} onClick={() => setZoom(z.zoom)}
-            style={{ fontWeight: zoom === z.zoom ? 'bold' : undefined, marginRight: 4 }}>
+      <div role="group" aria-label="Zoom" className="tl-controls">
+        {PRESETS.map((z) => (
+          <button key={z.preset} type="button" aria-pressed={presetFor(ppd) === z.preset} onClick={() => choosePreset(z.preset)}>
             {z.label}
           </button>
         ))}
+        <button type="button" onClick={goToday}>Today</button>
+        <label>
+          <input type="checkbox" checked={showDeadlines} onChange={(e) => setShowDeadlines(e.target.checked)} />
+          Show hard deadlines
+        </label>
       </div>
-      <div ref={scroller} onScroll={(e) => setScrollX(e.currentTarget.scrollLeft)}
-        style={{ overflowX: 'auto', border: '1px solid #e5e7eb' }}>
-        <svg width={width} height={height} style={{ display: 'block', fontSize: 11, fontFamily: 'inherit' }}>
-          {lanes.map((lane, i) => (
-            <rect key={lane.team} x={0} y={lane.top} width={width} height={lane.height} fill={i % 2 ? '#ffffff' : '#f3f4f6'} />
-          ))}
-          {ticks(range, zoom).map((t) => (
-            <g key={t.date}>
-              <line x1={x(t.date)} x2={x(t.date)} y1={AXIS_H - 6} y2={height} stroke="#e5e7eb" />
-              <text x={x(t.date) + 3} y={AXIS_H - 10} fill="#6b7280">{t.label}</text>
-            </g>
-          ))}
-          <line data-testid="today-line" x1={todayX} x2={todayX} y1={0} y2={height} stroke="#f59e0b" strokeWidth={2} />
-          {lanes.flatMap((lane) =>
-            lane.items.map(({ m, x1, x2, right, cy }) => {
-              const status = milestoneStatus(m, today)
-              const color = COLORS[status]
-              const selected = m.key === selectedKey
-              return (
-                <g key={m.key} role="button" tabIndex={0} aria-label={m.title} aria-pressed={selected}
-                  data-status={status} style={{ cursor: 'pointer' }} opacity={status === 'done' ? 0.6 : 1}
-                  onClick={() => onSelect(m)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      onSelect(m)
-                    }
-                  }}>
-                  <title>{m.title}</title>
-                  <rect x={x1 - MARKER - 2} y={cy - ROW_H / 2 + 1} width={right - x1 + MARKER + 4} height={ROW_H - 2}
-                    rx={3} fill={selected ? '#fde68a' : 'transparent'} />
-                  {x2 > x1 && <line x1={x1} x2={x2} y1={cy} y2={cy} stroke={color} strokeWidth={2} />}
-                  {m.goal && <circle data-marker="goal" cx={x(m.goal)} cy={cy} r={MARKER} fill={color} />}
-                  {m.deadline && (
-                    <rect data-marker="deadline" x={x(m.deadline) - MARKER} y={cy - MARKER} width={2 * MARKER}
-                      height={2 * MARKER} fill="#fff" stroke={color} strokeWidth={2} />
-                  )}
-                  <text x={x2 + MARKER + 4} y={cy + 4} fill={status === 'overdue' ? color : '#111827'}
-                    fontWeight={selected ? 'bold' : undefined}>
-                    {m.title}
-                  </text>
+      <div
+        ref={scroller}
+        data-testid="timeline-scroller"
+        className="tl-scroller"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClickCapture={(e) => {
+          if (!swallowClick.current) return
+          swallowClick.current = false
+          e.stopPropagation()
+        }}
+      >
+        <div className="tl-inner" style={{ width: LABEL_W + width }}>
+          <div className="tl-today-line" data-testid="today-line" style={{ left: LABEL_W + todayX - 1 }} />
+          <div className="tl-top">
+            <div className="tl-row">
+              <div className="tl-label-col" style={{ height: 2 * HEAD_ROW }} />
+              <svg width={width} height={2 * HEAD_ROW} className="tl-svg tl-header">
+                {monthCells(range).map((c) => (
+                  <text key={c.date} x={Math.max(x(c.date) - ppd / 2, 0) + 4} y={HEAD_ROW - 5} className="tl-month">{c.label}</text>
+                ))}
+                {weekCells(range).map((c) => (
+                  <text key={c.date} x={x(c.date) - ppd / 2 + 3} y={2 * HEAD_ROW - 5} className="tl-week">{c.week}</text>
+                ))}
+                <g className="tl-today-flag">
+                  <rect x={todayX - 22} y={HEAD_ROW + 2} width={44} height={HEAD_ROW - 3} rx={3} />
+                  <text x={todayX} y={2 * HEAD_ROW - 5}>Today</text>
                 </g>
-              )
-            }),
-          )}
-          {/* Lane labels stay pinned to the left edge of the visible area. */}
-          {lanes.map((lane) => (
-            <g key={lane.team} transform={`translate(${scrollX},0)`} pointerEvents="none">
-              <rect x={0} y={lane.top} width={LABEL_W - 8} height={lane.height} fill="#ffffffcc" />
-              <text x={6} y={lane.top + LANE_PAD + 15} fontWeight="bold" fontSize={12}>{lane.team}</text>
-            </g>
-          ))}
-        </svg>
+              </svg>
+            </div>
+            {pin.laid.length > 0 && (
+              <div className="tl-row tl-pinned">
+                <div className="tl-label-col" style={{ height: pin.height }}>{labels(pin.laid)}</div>
+                {group(pin)}
+              </div>
+            )}
+          </div>
+          <div className="tl-row">
+            <div className="tl-label-col" style={{ height: body.height }}>{labels(body.laid)}</div>
+            {group(body)}
+          </div>
+        </div>
       </div>
       {undated > 0 && <p>{`${undated} milestones without dates are not shown`}</p>}
     </section>
