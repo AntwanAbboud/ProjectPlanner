@@ -18,7 +18,7 @@ Requirements: `SPEC.md` (repo root). Conventions: `CLAUDE.md`.
 ## Milestones
 
 ### M0 – Scaffold
-Set up Vite + React + TS strict, Vitest, ESLint, and the `npm` scripts from CLAUDE.md. Create the folders `src/import`, `src/domain`, `src/views`, and `scripts/`. Fix the CLAUDE.md spec link (`@docs/SPEC.md` → `@SPEC.md`).
+Set up Vite + React + TS strict, Vitest, oxlint, and the `npm` scripts from CLAUDE.md. Create the folders `src/import`, `src/domain`, `src/views`, and `scripts/`. Fix the CLAUDE.md spec link (`@docs/SPEC.md` → `@SPEC.md`).
 *Done when:* `npm test`, `npm run build`, `npm run lint` and `npm run typecheck` all pass.
 
 ### M1 – Model + CSV importer
