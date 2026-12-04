@@ -2,7 +2,7 @@ import { addDays, endOfMonth, format, parseISO, startOfMonth } from 'date-fns'
 import type { Milestone, Relevance } from './types'
 import { milestoneSpan, milestoneStatus, type Status } from './timeline'
 
-export type View = 'timeline' | 'upcoming'
+export type View = 'timeline' | 'upcoming' | 'conflicts'
 export type Range = '2w' | 'month' | 'season'
 export type Filters = {
   teams: string[]
@@ -13,7 +13,7 @@ export type Filters = {
   q: string
 }
 
-const VIEWS: View[] = ['timeline', 'upcoming']
+const VIEWS: View[] = ['timeline', 'upcoming', 'conflicts']
 const RANGES: Range[] = ['2w', 'month', 'season']
 const STATUSES: Status[] = ['open', 'overdue', 'done']
 const RELEVANCES: Relevance[] = ['Team', 'Cross-team', 'Car-critical']

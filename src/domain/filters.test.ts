@@ -97,10 +97,19 @@ describe('toHash', () => {
   })
 })
 
+describe('conflicts view in the hash', () => {
+  it('parses and writes view=conflicts', () => {
+    expect(parseHash('#view=conflicts').view).toBe('conflicts')
+    expect(toHash('conflicts', NONE)).toBe('#view=conflicts')
+  })
+})
+
 describe('parseHash / toHash round-trip', () => {
   it.each<[View, Filters]>([
     ['timeline', NONE],
     ['upcoming', NONE],
+    ['conflicts', NONE],
+    ['conflicts', f({ teams: ['Aero'], status: ['overdue'], q: 'x' })],
     ['timeline', f({ teams: ['Aero', 'Vehicle Dynamics'] })],
     ['upcoming', f({ range: 'month', status: ['open', 'overdue'], relevance: ['Team', 'Cross-team'] })],
     ['timeline', f({ range: '2w', person: 'Daniel', q: 'brake pedal' })],

@@ -342,4 +342,71 @@ describe('App', () => {
       expect(screen.getByRole('button', { name: 'Frame jig' })).toBeTruthy()
     })
   })
+
+  describe('conflicts view', () => {
+    // Today 2026-12-04. Overdue: 'Late brake' (Aero). Goal after deadline: 'Odd dates' (HR).
+    const CONFLICT_DATA: SheetData = {
+      fetchedAt: '2026-12-01T06:00:00.000Z',
+      milestones: [
+        ms('Aero', 'Late brake', '2026-11-10', '2026-11-20'),
+        ms('HR', 'Odd dates', '2026-12-20', '2026-12-10'),
+        ms('Chassis', 'Fine one', '2026-12-08', '2026-12-10'),
+      ],
+      warnings: [],
+    }
+    const tab = (name: string | RegExp) =>
+      screen.queryByRole('tab', { name }) ?? screen.getByRole('button', { name })
+
+    beforeEach(() => {
+      window.location.hash = ''
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 4))
+      stubFetch({ [LATEST]: json(CONFLICT_DATA) })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+      window.location.hash = ''
+    })
+
+    it('the Conflicts tab shows the number of conflicts', async () => {
+      render(<App />)
+      await screen.findByRole('button', { name: 'Fine one' })
+      expect(tab(/Conflicts/).textContent).toMatch(/Conflicts.*2/)
+    })
+
+    it('switching to Conflicts lists them and updates the hash', async () => {
+      render(<App />)
+      await screen.findByRole('button', { name: 'Fine one' })
+      fireEvent.click(tab(/Conflicts/))
+      await waitFor(() => expect(window.location.hash).toBe('#view=conflicts'))
+      expect(await screen.findAllByRole('button', { name: /Show on timeline/ })).toHaveLength(2)
+      expect(screen.getByText(/Late brake/)).toBeTruthy()
+      expect(screen.getByText(/Odd dates/)).toBeTruthy()
+      expect(screen.queryByText(/Fine one/)).toBeNull()
+    })
+
+    it('opens the Conflicts view from #view=conflicts', async () => {
+      window.location.hash = '#view=conflicts'
+      render(<App />)
+      expect((await screen.findAllByRole('button', { name: /Show on timeline/ })).length).toBe(2)
+    })
+
+    it('only lists conflicts touching a filter-visible milestone', async () => {
+      window.location.hash = '#view=conflicts&team=Aero'
+      render(<App />)
+      expect(await screen.findAllByRole('button', { name: /Show on timeline/ })).toHaveLength(1)
+      expect(screen.getByText(/Late brake/)).toBeTruthy()
+      expect(screen.queryByText(/Odd dates/)).toBeNull()
+    })
+
+    it('"Show on timeline" switches to the timeline, keeps filters and selects the milestone', async () => {
+      window.location.hash = '#view=conflicts&team=Aero'
+      render(<App />)
+      fireEvent.click((await screen.findAllByRole('button', { name: /Show on timeline/ }))[0])
+      await waitFor(() => expect(window.location.hash).toBe('#team=Aero'))
+      const item = await screen.findByRole('button', { name: 'Late brake' })
+      expect(item.getAttribute('aria-pressed')).toBe('true')
+      expect(within(screen.getByRole('complementary')).getByRole('heading', { level: 2, name: 'Late brake' })).toBeTruthy()
+    })
+  })
 })

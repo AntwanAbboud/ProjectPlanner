@@ -8,6 +8,8 @@ import { Timeline } from './views/Timeline'
 import { DetailPanel } from './views/DetailPanel'
 import { FilterBar } from './views/FilterBar'
 import { Upcoming } from './views/Upcoming'
+import { Conflicts } from './views/Conflicts'
+import { detectConflicts, type Conflict } from './domain/conflicts'
 import { applyFilters, parseHash, peopleOf, teamsOf, toHash, type Filters, type View } from './domain/filters'
 
 const BASE = import.meta.env.BASE_URL
@@ -33,6 +35,8 @@ function App() {
   const [nav, setNav] = useState(() => parseHash(window.location.hash))
   const { view, filters } = nav
   const visible = result ? applyFilters(result.milestones, filters, today) : []
+  const visibleKeys = new Set(visible.map((m) => m.key))
+  const conflicts = result ? detectConflicts(result.milestones, today).filter((c) => c.keys.some((k) => visibleKeys.has(k))) : []
   const selected = result?.milestones.find((m) => m.key === selectedKey)
 
   useEffect(() => {
@@ -73,6 +77,11 @@ function App() {
     setResult(parseTabs(files.map((f, i) => ({ name: f.name, text: texts[i] }))))
   }
 
+  function showConflict(c: Conflict) {
+    setSelectedKey(c.keys[0])
+    go('timeline', filters)
+  }
+
   const toggle = (m: Milestone) => setSelectedKey((k) => (k === m.key ? undefined : m.key))
 
   return (
@@ -93,9 +102,9 @@ function App() {
       {result ? (
         <>
           <div role="tablist">
-            {(['timeline', 'upcoming'] as View[]).map((v) => (
+            {(['timeline', 'upcoming', 'conflicts'] as View[]).map((v) => (
               <button key={v} role="tab" aria-selected={v === view} onClick={() => go(v, filters)}>
-                {v === 'timeline' ? 'Timeline' : 'Upcoming'}
+                {v === 'timeline' ? 'Timeline' : v === 'upcoming' ? 'Upcoming' : `Conflicts (${conflicts.length})`}
               </button>
             ))}
           </div>
@@ -107,6 +116,8 @@ function App() {
           />
           {view === 'timeline' ? (
             <Timeline milestones={visible} today={today} selectedKey={selectedKey} onSelect={toggle} />
+          ) : view === 'conflicts' ? (
+            <Conflicts conflicts={conflicts} milestones={result.milestones} onShow={showConflict} />
           ) : (
             <Upcoming milestones={visible} today={today} weeks={4} selectedKey={selectedKey} onSelect={toggle} />
           )}
