@@ -56,4 +56,36 @@ describe('App', () => {
     expect(screen.queryByText(HINT)).toBeNull()
     expect(screen.queryByRole('heading', { name: /Warnings/ })).toBeNull()
   })
+
+  it('shows timeline items after upload; clicking one opens the detail panel, Close hides it', async () => {
+    render(<App />)
+    const aero = csvFile('Aero', [
+      'Aero kickoff,26/09/2026,30/09/2026,Daniel,FALSE,,,',
+      'Wing concept,1/10/2026,15/10/2026,"Daniel, Sixten",FALSE,,,',
+    ])
+    fireEvent.change(screen.getByLabelText('Import CSV files'), { target: { files: [aero] } })
+
+    const kickoff = await screen.findByRole('button', { name: 'Aero kickoff' })
+    expect(screen.getByRole('button', { name: 'Wing concept' })).toBeTruthy()
+    expect(screen.queryByRole('complementary')).toBeNull()
+
+    fireEvent.click(kickoff)
+    const panel = screen.getByRole('complementary')
+    expect(within(panel).getByRole('heading', { level: 2, name: 'Aero kickoff' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Aero kickoff' }).getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('complementary')).toBeNull()
+  })
+
+  it('clicking the selected timeline item again closes the detail panel', async () => {
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Import CSV files'), {
+      target: { files: [csvFile('Aero', ['Aero kickoff,26/09/2026,30/09/2026,Daniel,FALSE,,,'])] },
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Aero kickoff' }))
+    expect(screen.getByRole('complementary')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Aero kickoff' }))
+    expect(screen.queryByRole('complementary')).toBeNull()
+  })
 })
