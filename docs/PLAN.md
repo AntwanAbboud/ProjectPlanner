@@ -44,6 +44,13 @@ Filters for team, date-range presets, status, person and text search, kept in th
 ### M5 – Conflicts
 `src/domain/conflicts.ts` (pure, with unit tests) checks goal after deadline, overdue, crowding (N/M thresholds) and, once `Depends on` exists, dependency order. Each conflict has a severity, the milestones involved and a one-line explanation, and links to the timeline.
 
+### M-UI – UI overhaul (design: `docs/UI.md`)
+Split so each step can be reviewed:
+- **UI1 – App shell + summary strip:** top bar (tabs, freshness, refresh, import), four clickable counters, shell grid, hash-backed nav state, CSS tokens, dev-only sample data.
+- **UI2 – Timeline rebuild:** sticky label column and time header, continuous zoom (Ctrl/⌘+wheel) and drag pan, layered SVG, glyphs by shape, "+N" cluster bubbles, pinned "All teams" lane.
+- **UI3 – Filter rail + chips, detail drawer, Upcoming/Conflicts restyle, import modal, empty/stale states.
+- Parts of UI.md that need M6 snapshots (Moved counter, Changes tab, ghost markers, date history) and the Mine view are stubbed or hidden until those exist.
+
 ### Later (not v1)
 - **M6 – Changes view:** diff consecutive snapshots in `public/data/snapshots/` (goal or deadline moved, added, removed, newly done), plus slip against `Original goal`.
 - **M7 – Editing:** teams add the `ID` column first. Writes go to the sheet through a Google Apps Script web app bound to the sheet (or Google OAuth). Each write finds the row by `ID`, re-reads it before writing to detect a concurrent edit, and writes only the changed cells. The Action stays read-only, so it can't race with edits.

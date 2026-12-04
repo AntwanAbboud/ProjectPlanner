@@ -10,7 +10,11 @@ import { FilterBar } from './views/FilterBar'
 import { Upcoming } from './views/Upcoming'
 import { Conflicts } from './views/Conflicts'
 import { detectConflicts, type Conflict } from './domain/conflicts'
-import { applyFilters, parseHash, peopleOf, teamsOf, toHash, type Filters, type View } from './domain/filters'
+import { applyFilters, peopleOf, teamsOf } from './domain/filters'
+import { summarize } from './domain/summary'
+import { NavProvider, useNav } from './state/nav'
+import { SummaryStrip } from './views/SummaryStrip'
+import { TopBar } from './views/TopBar'
 
 const BASE = import.meta.env.BASE_URL
 const ACTIONS_URL = 'https://github.com/AntwanAbboud/ProjectPlanner/actions/workflows/sync.yml'
@@ -24,7 +28,7 @@ async function getJson<T>(path: string): Promise<T | null> {
   }
 }
 
-function App() {
+function Shell() {
   const [result, setResult] = useState<(ImportResult & { fetchedAt?: string }) | null>(null)
   const [sources, setSources] = useState<Sources>()
   const [refreshError, setRefreshError] = useState(false)
@@ -32,23 +36,11 @@ function App() {
   const replaced = useRef(false)
   const [selectedKey, setSelectedKey] = useState<string>()
   const [today] = useState(() => format(new Date(), 'yyyy-MM-dd'))
-  const [nav, setNav] = useState(() => parseHash(window.location.hash))
-  const { view, filters } = nav
+  const { view, filters, go } = useNav()
   const visible = result ? applyFilters(result.milestones, filters, today) : []
   const visibleKeys = new Set(visible.map((m) => m.key))
   const conflicts = result ? detectConflicts(result.milestones, today).filter((c) => c.keys.some((k) => visibleKeys.has(k))) : []
   const selected = result?.milestones.find((m) => m.key === selectedKey)
-
-  useEffect(() => {
-    const onHash = () => setNav(parseHash(window.location.hash))
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
-  }, [])
-
-  function go(v: View, f: Filters) {
-    setNav({ view: v, filters: f })
-    window.location.hash = toHash(v, f)
-  }
 
   useEffect(() => {
     void getJson<SheetData>('data/latest.json').then((data) => {
@@ -82,52 +74,82 @@ function App() {
     go('timeline', filters)
   }
 
+  function onPick(tile: 'due' | 'overdue' | 'conflicts') {
+    if (tile === 'due') go('upcoming', { ...filters, range: 'week' })
+    else if (tile === 'overdue') go('timeline', { ...filters, status: ['overdue'] })
+    else go('conflicts', filters)
+  }
+
+  async function loadSample() {
+    if (!import.meta.env.DEV) return
+    const { loadSampleData } = await import('./sampleData')
+    replaced.current = true
+    setResult(loadSampleData())
+  }
+
   const toggle = (m: Milestone) => setSelectedKey((k) => (k === m.key ? undefined : m.key))
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: '1rem' }}>
-      <h1>Milestone Planner</h1>
-      <label>
-        Import CSV files <input type="file" multiple accept=".csv" onChange={onFiles} />
-      </label>
-      {sources && Object.keys(sources.tabs).length > 0 && (
-        <button onClick={onRefresh}>Refresh from sheet</button>
-      )}
+    <main className="app">
+      <h1 className="visually-hidden">Milestone Planner</h1>
+      <TopBar
+        view={view}
+        conflictCount={conflicts.length}
+        fetchedAt={result?.fetchedAt}
+        hasData={!!result}
+        canRefresh={!!sources && Object.keys(sources.tabs).length > 0}
+        onView={(v) => go(v, filters)}
+        onRefresh={onRefresh}
+        onFiles={onFiles}
+      />
       {refreshError && (
         <p role="alert">
           Could not refresh from the sheet. <a href={ACTIONS_URL}>Run the sync action instead</a>.
         </p>
       )}
-      {result?.fetchedAt && <p>Data as of {result.fetchedAt}</p>}
+      {result?.fetchedAt && <p className="muted">Data as of {result.fetchedAt}</p>}
       {result ? (
         <>
-          <div role="tablist">
-            {(['timeline', 'upcoming', 'conflicts'] as View[]).map((v) => (
-              <button key={v} role="tab" aria-selected={v === view} onClick={() => go(v, filters)}>
-                {v === 'timeline' ? 'Timeline' : v === 'upcoming' ? 'Upcoming' : `Conflicts (${conflicts.length})`}
-              </button>
-            ))}
+          <SummaryStrip summary={summarize(visible, conflicts.length, today)} onPick={onPick} />
+          <div className="shell">
+            <div className="rail">
+              <FilterBar
+                filters={filters}
+                teams={teamsOf(result.milestones)}
+                people={peopleOf(result.milestones)}
+                onChange={(f) => go(view, f, { replace: f.q !== filters.q })}
+              />
+            </div>
+            <section className="main">
+              {view === 'timeline' ? (
+                <Timeline milestones={visible} today={today} selectedKey={selectedKey} onSelect={toggle} />
+              ) : view === 'conflicts' ? (
+                <Conflicts conflicts={conflicts} milestones={result.milestones} onShow={showConflict} />
+              ) : (
+                <Upcoming milestones={visible} today={today} weeks={4} selectedKey={selectedKey} onSelect={toggle} />
+              )}
+            </section>
           </div>
-          <FilterBar
-            filters={filters}
-            teams={teamsOf(result.milestones)}
-            people={peopleOf(result.milestones)}
-            onChange={(f) => go(view, f)}
-          />
-          {view === 'timeline' ? (
-            <Timeline milestones={visible} today={today} selectedKey={selectedKey} onSelect={toggle} />
-          ) : view === 'conflicts' ? (
-            <Conflicts conflicts={conflicts} milestones={result.milestones} onShow={showConflict} />
-          ) : (
-            <Upcoming milestones={visible} today={today} weeks={4} selectedKey={selectedKey} onSelect={toggle} />
-          )}
           {selected && <DetailPanel milestone={selected} today={today} onClose={() => setSelectedKey(undefined)} />}
           <ImportSummary result={result} />
         </>
       ) : (
-        loaded && <p>{"No data yet. Upload one or more 'Milestones ER27 - <team>.csv' exports."}</p>
+        loaded && (
+          <div>
+            <p>{"No data yet. Upload one or more 'Milestones ER27 - <team>.csv' exports."}</p>
+            {import.meta.env.DEV && <button onClick={loadSample}>Try with sample data</button>}
+          </div>
+        )
       )}
     </main>
+  )
+}
+
+function App() {
+  return (
+    <NavProvider>
+      <Shell />
+    </NavProvider>
   )
 }
 

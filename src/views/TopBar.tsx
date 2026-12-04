@@ -1,0 +1,45 @@
+import type { ChangeEvent } from 'react'
+import { formatDistance, parseISO } from 'date-fns'
+import type { View } from '../domain/filters'
+
+type Props = {
+  view: View
+  conflictCount: number
+  fetchedAt?: string
+  hasData: boolean
+  now?: Date
+  canRefresh: boolean
+  onView: (v: View) => void
+  onRefresh: () => void
+  onFiles: (e: ChangeEvent<HTMLInputElement>) => void
+}
+
+const DAY = 24 * 60 * 60 * 1000
+
+export function TopBar({ view, conflictCount, fetchedAt, hasData, now = new Date(), canRefresh, onView, onRefresh, onFiles }: Props) {
+  const tabs: [View, string][] = [['timeline', 'Timeline'], ['upcoming', 'Upcoming'], ['conflicts', `Conflicts (${conflictCount})`]]
+  const fetched = fetchedAt ? parseISO(fetchedAt) : undefined
+  return (
+    <header className="topbar">
+      <span className="brand">ER27 Milestones</span>
+      <div role="tablist" className="tabs">
+        {tabs.map(([v, label]) => (
+          <button key={v} type="button" role="tab" aria-selected={v === view} onClick={() => onView(v)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {fetched ? (
+        <span className="freshness" data-stale={now.getTime() - fetched.getTime() > DAY}>
+          {`Updated ${formatDistance(fetched, now)} ago`}
+        </span>
+      ) : (
+        hasData && <span className="freshness">Imported from files</span>
+      )}
+      {canRefresh && <button type="button" onClick={onRefresh}>Refresh from sheet</button>}
+      <label className="btn">
+        Import CSV files <input className="visually-hidden" type="file" multiple accept=".csv" onChange={onFiles} />
+      </label>
+    </header>
+  )
+}

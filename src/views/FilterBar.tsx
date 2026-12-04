@@ -7,7 +7,7 @@ type Props = { filters: Filters; teams: string[]; people: string[]; onChange: (f
 
 const STATUSES: Status[] = ['open', 'overdue', 'done']
 const RELEVANCES: Relevance[] = ['Team', 'Cross-team', 'Car-critical']
-const RANGES: [string, string][] = [['', 'Any time'], ['2w', 'Next 2 weeks'], ['month', 'This month'], ['season', 'Season']]
+const RANGES: [string, string][] = [['', 'Any time'], ['week', 'This week'], ['2w', 'Next 2 weeks'], ['month', 'This month'], ['season', 'Season']]
 const NONE: Filters = { teams: [], relevance: [], status: [], person: '', q: '' }
 
 const selected = (e: ChangeEvent<HTMLSelectElement>) => Array.from(e.target.selectedOptions, (o) => o.value)

@@ -1,9 +1,9 @@
-import { addDays, endOfMonth, format, parseISO, startOfMonth } from 'date-fns'
+import { addDays, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from 'date-fns'
 import type { Milestone, Relevance } from './types'
 import { milestoneSpan, milestoneStatus, type Status } from './timeline'
 
 export type View = 'timeline' | 'upcoming' | 'conflicts'
-export type Range = '2w' | 'month' | 'season'
+export type Range = 'week' | '2w' | 'month' | 'season'
 export type Filters = {
   teams: string[]
   range?: Range
@@ -14,7 +14,7 @@ export type Filters = {
 }
 
 const VIEWS: View[] = ['timeline', 'upcoming', 'conflicts']
-const RANGES: Range[] = ['2w', 'month', 'season']
+const RANGES: Range[] = ['week', '2w', 'month', 'season']
 const STATUSES: Status[] = ['open', 'overdue', 'done']
 const RELEVANCES: Relevance[] = ['Team', 'Cross-team', 'Car-critical']
 
@@ -67,8 +67,15 @@ export const peopleOf = (ms: Milestone[]) => uniqueSorted(ms.flatMap((m) => m.re
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd')
 
+/** Monday-Sunday of the week containing `today`. */
+export function weekBounds(today: string): { start: string; end: string } {
+  const t = parseISO(today)
+  return { start: iso(startOfWeek(t, { weekStartsOn: 1 })), end: iso(endOfWeek(t, { weekStartsOn: 1 })) }
+}
+
 function rangeBounds(range: Range, today: string): { start: string; end: string } {
   const t = parseISO(today)
+  if (range === 'week') return weekBounds(today)
   if (range === '2w') return { start: today, end: iso(addDays(t, 14)) }
   if (range === 'month') return { start: iso(startOfMonth(t)), end: iso(endOfMonth(t)) }
   const year = t.getMonth() >= 8 ? t.getFullYear() : t.getFullYear() - 1

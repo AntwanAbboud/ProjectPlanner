@@ -409,4 +409,130 @@ describe('App', () => {
       expect(within(screen.getByRole('complementary')).getByRole('heading', { level: 2, name: 'Late brake' })).toBeTruthy()
     })
   })
+
+  describe('summary strip', () => {
+    // Today 2026-12-04 (Fri); this week ends Sun 2026-12-06.
+    // Due this week: Aero soon, HR soon. Overdue: Aero late. Conflicts: Aero late (overdue), HR odd dates (goal > deadline).
+    const SUMMARY_DATA: SheetData = {
+      fetchedAt: '2026-12-01T06:00:00.000Z',
+      milestones: [
+        ms('Aero', 'Aero soon', '2026-12-05', '2026-12-05'),
+        ms('HR', 'HR soon', '2026-12-04', '2026-12-04'),
+        ms('Aero', 'Aero late', '2026-11-10', '2026-11-20'),
+        ms('Chassis', 'Chassis next week', '2026-12-08', '2026-12-10'),
+        ms('HR', 'HR odd dates', '2026-12-20', '2026-12-10'),
+      ],
+      warnings: [],
+    }
+    const tile = (name: string) => screen.findByRole('button', { name })
+
+    beforeEach(() => {
+      window.location.hash = ''
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 4))
+      stubFetch({ [LATEST]: json(SUMMARY_DATA) })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+      window.location.hash = ''
+    })
+
+    it('shows the counters for all milestones', async () => {
+      render(<App />)
+      expect(await tile('2 due this week')).toBeTruthy()
+      expect(screen.getByRole('button', { name: '1 overdue' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: '2 conflicts' })).toBeTruthy()
+      const moved = screen.getByRole('button', { name: /moved since last import/ }) as HTMLButtonElement
+      expect(moved.disabled).toBe(true)
+    })
+
+    it('"due this week" opens Upcoming with range=week', async () => {
+      render(<App />)
+      fireEvent.click(await tile('2 due this week'))
+      await waitFor(() => expect(window.location.hash).toBe('#view=upcoming&range=week'))
+      expect(await screen.findByRole('button', { name: /Aero soon/ })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /HR soon/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Chassis next week/ })).toBeNull()
+    })
+
+    it('"overdue" shows the timeline filtered to status=overdue', async () => {
+      render(<App />)
+      fireEvent.click(await tile('1 overdue'))
+      await waitFor(() => expect(window.location.hash).toBe('#status=overdue'))
+      expect(await screen.findByRole('button', { name: 'Aero late' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Aero soon' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'HR odd dates' })).toBeNull()
+    })
+
+    it('"conflicts" opens the Conflicts view', async () => {
+      render(<App />)
+      fireEvent.click(await tile('2 conflicts'))
+      await waitFor(() => expect(window.location.hash).toBe('#view=conflicts'))
+      expect(await screen.findAllByRole('button', { name: /Show on timeline/ })).toHaveLength(2)
+    })
+
+    it('tile clicks keep the other active filters', async () => {
+      window.location.hash = '#team=Aero'
+      render(<App />)
+      fireEvent.click(await tile('1 due this week'))
+      await waitFor(() => expect(window.location.hash).toBe('#view=upcoming&team=Aero&range=week'))
+      // The week range hides the late Aero milestone, so go back to the team-only filter first.
+      window.location.hash = '#team=Aero'
+      fireEvent.click(await tile('1 overdue'))
+      await waitFor(() => expect(window.location.hash).toBe('#team=Aero&status=overdue'))
+      window.location.hash = '#team=Aero'
+      fireEvent.click(await tile('1 conflicts'))
+      await waitFor(() => expect(window.location.hash).toBe('#view=conflicts&team=Aero'))
+    })
+
+    it.each([
+      ['due', '2 due this week', '#view=upcoming&range=week', () => screen.findByRole('button', { name: /Aero soon/ })],
+      ['overdue', '1 overdue', '#status=overdue', () => screen.findByRole('button', { name: 'Aero late' })],
+      ['conflicts', '2 conflicts', '#view=conflicts', () => screen.findAllByRole('button', { name: /Show on timeline/ })],
+    ])('reloading with the hash from the %s tile shows the same view', async (_id, name, hash, expectShown) => {
+      render(<App />)
+      fireEvent.click(await tile(name))
+      await waitFor(() => expect(window.location.hash).toBe(hash))
+      cleanup() // simulate a reload: same URL, fresh app
+      render(<App />)
+      expect(await expectShown()).toBeTruthy()
+      expect(window.location.hash).toBe(hash)
+    })
+
+    it('the "overdue" reload shows only overdue items and the "due" reload only this week', async () => {
+      window.location.hash = '#status=overdue'
+      render(<App />)
+      expect(await screen.findByRole('button', { name: 'Aero late' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'HR soon' })).toBeNull()
+      cleanup()
+      window.location.hash = '#view=upcoming&range=week'
+      render(<App />)
+      expect(await screen.findByRole('button', { name: /HR soon/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Chassis next week/ })).toBeNull()
+    })
+
+    it('counters respect a team filter', async () => {
+      window.location.hash = '#team=HR'
+      render(<App />)
+      expect(await tile('1 due this week')).toBeTruthy() // HR soon
+      expect(screen.getByRole('button', { name: '0 overdue' })).toBeTruthy() // Aero late is hidden
+      expect(screen.getByRole('button', { name: '1 conflicts' })).toBeTruthy() // only HR odd dates
+    })
+
+    it('counters update when the filter changes via the hash', async () => {
+      render(<App />)
+      await tile('2 due this week')
+      window.location.hash = '#team=Aero'
+      expect(await tile('1 due this week')).toBeTruthy()
+      expect(screen.getByRole('button', { name: '1 overdue' })).toBeTruthy()
+    })
+
+    it('the filter bar offers the "This week" range', async () => {
+      window.location.hash = '#range=week'
+      render(<App />)
+      await tile('2 due this week')
+      expect((screen.getByLabelText('Range') as HTMLSelectElement).value).toBe('week')
+      expect(screen.getByRole('option', { name: 'This week' })).toBeTruthy()
+    })
+  })
 })

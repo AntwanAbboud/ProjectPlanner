@@ -305,3 +305,45 @@ describe('applyFilters', () => {
     })
   })
 })
+
+describe('range=week (This week, Monday-Sunday)', () => {
+  // TODAY is Friday 2026-12-04, so the week is 2026-11-30 .. 2026-12-06
+  const run = (m: Milestone, today = TODAY) => applyFilters([m], f({ range: 'week' }), today).length === 1
+
+  it('parses #range=week and writes it back', () => {
+    expect(parseHash('#range=week').filters.range).toBe('week')
+    expect(toHash('timeline', f({ range: 'week' }))).toBe('#range=week')
+    expect(toHash('upcoming', f({ teams: ['Aero'], range: 'week' }))).toBe('#view=upcoming&team=Aero&range=week')
+  })
+
+  it('round-trips through the hash', () => {
+    const filters = f({ teams: ['HR'], range: 'week', status: ['open'] })
+    expect(parseHash(toHash('upcoming', filters))).toEqual({ view: 'upcoming', filters })
+  })
+
+  it('covers Monday 2026-11-30 through Sunday 2026-12-06 inclusive', () => {
+    expect(run(ms({ deadline: '2026-11-30' }))).toBe(true)
+    expect(run(ms({ deadline: '2026-12-06' }))).toBe(true)
+    expect(run(ms({ deadline: '2026-11-29' }))).toBe(false)
+    expect(run(ms({ deadline: '2026-12-07' }))).toBe(false)
+  })
+
+  it('includes earlier days of this week, unlike 2w', () => {
+    expect(run(ms({ goal: '2026-12-01' }))).toBe(true)
+  })
+
+  it('keeps a milestone whose goal-deadline span overlaps the week', () => {
+    expect(run(ms({ goal: '2026-11-20', deadline: '2026-12-20' }))).toBe(true)
+  })
+
+  it('drops undated milestones', () => {
+    expect(run(ms({}))).toBe(false)
+  })
+
+  it('on a Monday the week starts that day; on a Sunday it ends that day', () => {
+    expect(run(ms({ deadline: '2026-11-29' }), '2026-11-30')).toBe(false)
+    expect(run(ms({ deadline: '2026-12-06' }), '2026-11-30')).toBe(true)
+    expect(run(ms({ deadline: '2026-11-30' }), '2026-12-06')).toBe(true)
+    expect(run(ms({ deadline: '2026-12-07' }), '2026-12-06')).toBe(false)
+  })
+})

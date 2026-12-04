@@ -43,7 +43,7 @@ describe('FilterBar', () => {
     const opts = (label: string) => within(screen.getByLabelText(label)).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
     expect(opts('Status')).toEqual(['open', 'overdue', 'done'])
     expect(opts('Relevance')).toEqual(['Team', 'Cross-team', 'Car-critical'])
-    expect(opts('Range')).toEqual(['', '2w', 'month', 'season'])
+    expect(opts('Range')).toEqual(['', 'week', '2w', 'month', 'season'])
   })
 
   it('reflects the current filters in the controls', () => {
