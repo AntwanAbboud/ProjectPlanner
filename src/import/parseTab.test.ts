@@ -125,6 +125,9 @@ describe('parseTab – dates', () => {
     ['03/09/2026', '2026-09-03'],
     ['1/12/2027', '2027-12-01'],
     ['30/11/2026 12:21:32', '2026-11-30'],
+    ['07/09/26', '2026-09-07'],
+    ['7/9/26', '2026-09-07'],
+    ['1/12/27 08:30', '2027-12-01'],
   ])('parses %s as %s', (input, expected) => {
     const result = parseTab(tab([`X,${input},${input},,TRUE,${input},,`]), 'Aero')
     expect(result.warnings).toEqual([])
@@ -145,6 +148,13 @@ describe('parseTab – dates', () => {
       expect(result.warnings[0]).toMatchObject({ tab: 'Aero', row: 3 })
     },
   )
+
+  it.each(['-', '–', 'n/a', 'N/A'])('treats the placeholder %s as an empty date without a warning', (input) => {
+    const result = parseTab(tab([`X,${input},${input},,FALSE,,,`]), 'Aero')
+    expect(result.warnings).toEqual([])
+    expect(only(result).goal).toBeUndefined()
+    expect(only(result).deadline).toBeUndefined()
+  })
 
   it('leaves empty date cells undefined without a warning', () => {
     const result = parseTab(tab(['X,,,,FALSE,,,']), 'Aero')

@@ -19,13 +19,16 @@ const COLUMNS = [
 type Field = (typeof COLUMNS)[number][1]
 
 const RELEVANCE: readonly string[] = ['Team', 'Cross-team', 'Car-critical'] satisfies Relevance[]
-const DATE_RE = /^(\d{1,2}\/\d{1,2}\/\d{4})(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/
+const DATE_RE = /^(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}))(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/
 
-/** Parses a d/m/yyyy date (optionally with a time) to YYYY-MM-DD; null if invalid. */
+/** Cell values that mean "no date", not a typo. */
+const NO_DATE = new Set(['-', '–', 'n/a'])
+
+/** Parses a d/m/yyyy or d/m/yy (20yy) date, optionally with a time, to YYYY-MM-DD; null if invalid. */
 function toIsoDate(cell: string): string | null {
   const m = DATE_RE.exec(cell)
   if (!m) return null
-  const d = parse(m[1], 'd/M/yyyy', new Date(2000, 0, 1))
+  const d = parse(m[1], m[1].length - m[1].lastIndexOf('/') === 3 ? 'd/M/yy' : 'd/M/yyyy', new Date(2000, 0, 1))
   return isValid(d) ? format(d, 'yyyy-MM-dd') : null
 }
 
@@ -72,7 +75,7 @@ export function parseTab(csvText: string, tabName: string): ImportResult {
 
     const date = (f: Field, label: string) => {
       const cell = get(f)
-      if (!cell) return undefined
+      if (!cell || NO_DATE.has(cell.toLowerCase())) return undefined
       const iso = toIsoDate(cell)
       if (iso === null) warn(row, `Unreadable ${label} "${cell}"`)
       return iso ?? undefined

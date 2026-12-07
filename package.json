@@ -10,7 +10,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "preview": "vite preview",
-    "fetch-sheet": "tsx scripts/fetch-sheet.ts"
+    "fetch-sheet": "tsx scripts/fetch-sheet.ts",
+    "sources": "tsx scripts/sync-sources.ts"
   },
   "dependencies": {
     "date-fns": "^4.4.0",
