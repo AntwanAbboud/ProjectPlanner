@@ -1,18 +1,19 @@
 import type { Summary } from '../domain/summary'
 
-type Tile = 'due' | 'overdue' | 'conflicts'
+type Tile = 'due' | 'pastGoal' | 'overdue' | 'conflicts'
 type Props = { summary: Summary; onPick: (tile: Tile) => void }
 
 export function SummaryStrip({ summary, onPick }: Props) {
-  const tiles: { id: Tile | 'moved'; icon: string; value: number | null; label: string; alert?: 'red' | 'amber' }[] = [
+  const tiles: { id: Tile | 'moved'; icon: string; value: number | null; label: string; alert?: 'red' | 'amber'; hint?: string }[] = [
     { id: 'due', icon: '◷', value: summary.dueThisWeek, label: 'due this week' },
     { id: 'moved', icon: '⇄', value: summary.moved, label: 'moved since last import' },
     { id: 'conflicts', icon: '⚠', value: summary.conflicts, label: 'conflicts', alert: 'amber' },
-    { id: 'overdue', icon: '●', value: summary.overdue, label: 'overdue', alert: 'red' },
+    { id: 'pastGoal', icon: '●', value: summary.pastGoal, label: 'past goal', alert: 'amber', hint: 'Past the goal date, hard deadline not yet reached' },
+    { id: 'overdue', icon: '●', value: summary.overdue, label: 'overdue', alert: 'red', hint: 'Past the hard deadline (and the goal)' },
   ]
   return (
     <div className="summary">
-      {tiles.map(({ id, icon, value, label, alert }) => {
+      {tiles.map(({ id, icon, value, label, alert, hint }) => {
         const shown = value ?? '–'
         return (
           <button
@@ -22,7 +23,7 @@ export function SummaryStrip({ summary, onPick }: Props) {
             data-alert={alert && value ? alert : undefined}
             aria-label={`${shown} ${label}`}
             disabled={id === 'moved'}
-            title={id === 'moved' ? 'Available after the next import' : undefined}
+            title={id === 'moved' ? 'Available after the next import' : hint}
             onClick={id === 'moved' ? undefined : () => onPick(id)}
           >
             <span aria-hidden="true" className="tile-icon">{icon}</span>

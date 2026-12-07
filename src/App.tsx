@@ -75,8 +75,9 @@ function Shell() {
     go('timeline', filters)
   }
 
-  function onPick(tile: 'due' | 'overdue' | 'conflicts') {
+  function onPick(tile: 'due' | 'pastGoal' | 'overdue' | 'conflicts') {
     if (tile === 'due') go('upcoming', { ...filters, range: 'week' })
+    else if (tile === 'pastGoal') go('timeline', { ...filters, status: ['behind'] })
     else if (tile === 'overdue') go('timeline', { ...filters, status: ['overdue'] })
     else go('conflicts', filters)
   }

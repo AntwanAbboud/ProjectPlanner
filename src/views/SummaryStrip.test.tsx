@@ -6,7 +6,7 @@ import type { Summary } from '../domain/summary'
 
 afterEach(cleanup)
 
-const SUMMARY: Summary = { dueThisWeek: 7, overdue: 2, conflicts: 3, moved: null }
+const SUMMARY: Summary = { dueThisWeek: 7, overdue: 2, pastGoal: 4, conflicts: 3, moved: null }
 
 function setup(summary: Summary = SUMMARY) {
   const onPick = vi.fn()
@@ -15,12 +15,13 @@ function setup(summary: Summary = SUMMARY) {
 }
 
 describe('SummaryStrip', () => {
-  it('renders four button tiles with accessible names "N <label>"', () => {
+  it('renders five button tiles with accessible names "N <label>"', () => {
     setup()
-    expect(screen.getAllByRole('button')).toHaveLength(4)
+    expect(screen.getAllByRole('button')).toHaveLength(5)
     expect(screen.getByRole('button', { name: '7 due this week' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '3 conflicts' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '2 overdue' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '4 past goal' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /moved since last import/ })).toBeTruthy()
   })
 
@@ -41,7 +42,7 @@ describe('SummaryStrip', () => {
 
   it('the other tiles are enabled', () => {
     setup()
-    for (const name of ['7 due this week', '3 conflicts', '2 overdue']) {
+    for (const name of ['7 due this week', '3 conflicts', '2 overdue', '4 past goal']) {
       expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(false)
     }
   })
@@ -52,9 +53,11 @@ describe('SummaryStrip', () => {
     expect(onPick).toHaveBeenLastCalledWith('due')
     fireEvent.click(screen.getByRole('button', { name: '2 overdue' }))
     expect(onPick).toHaveBeenLastCalledWith('overdue')
+    fireEvent.click(screen.getByRole('button', { name: '4 past goal' }))
+    expect(onPick).toHaveBeenLastCalledWith('pastGoal')
     fireEvent.click(screen.getByRole('button', { name: '3 conflicts' }))
     expect(onPick).toHaveBeenLastCalledWith('conflicts')
-    expect(onPick).toHaveBeenCalledTimes(3)
+    expect(onPick).toHaveBeenCalledTimes(4)
   })
 
   it('clicking the disabled moved tile does not call onPick', () => {
@@ -64,7 +67,7 @@ describe('SummaryStrip', () => {
   })
 
   it('shows zeros as "0 ..." and keeps the tiles clickable', () => {
-    const onPick = setup({ dueThisWeek: 0, overdue: 0, conflicts: 0, moved: null })
+    const onPick = setup({ dueThisWeek: 0, overdue: 0, pastGoal: 0, conflicts: 0, moved: null })
     expect(screen.getByRole('button', { name: '0 due this week' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '0 conflicts' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '0 overdue' }))

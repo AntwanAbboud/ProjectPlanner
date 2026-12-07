@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { addToIndex, packSnapshot, snapshotName } from '../src/import/snapshots.ts'
 import { allFailed, fetchSheet, sameContent, type SheetData, type Sources } from '../src/import/sheetData.ts'
 
 const dataDir = new URL('../public/data/', import.meta.url)
@@ -28,8 +29,17 @@ if (existing && sameContent(existing, data)) {
   process.exit(0)
 }
 
-mkdirSync(new URL('snapshots/', dataDir), { recursive: true })
-const json = JSON.stringify(data, null, 2) + '\n'
-writeFileSync(new URL('latest.json', dataDir), json)
-writeFileSync(new URL(`snapshots/${data.fetchedAt.slice(0, 10)}.json`, dataDir), json)
-console.log(`Wrote ${data.milestones.length} milestones (${data.warnings.length} warnings).`)
+const snapDir = new URL('snapshots/', dataDir)
+mkdirSync(snapDir, { recursive: true })
+writeFileSync(new URL('latest.json', dataDir), JSON.stringify(data, null, 2) + '\n')
+// History is kept gzipped (one file per day) with an index.json the app can read.
+const name = snapshotName(data.fetchedAt)
+writeFileSync(new URL(name, snapDir), packSnapshot(data))
+let index: string[] = []
+try {
+  index = JSON.parse(readFileSync(new URL('index.json', snapDir), 'utf8'))
+} catch {
+  // first snapshot
+}
+writeFileSync(new URL('index.json', snapDir), JSON.stringify(addToIndex(index, name), null, 2) + '\n')
+console.log(`Wrote ${data.milestones.length} milestones (${data.warnings.length} warnings), snapshot ${name}.`)

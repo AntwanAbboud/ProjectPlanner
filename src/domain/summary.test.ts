@@ -23,13 +23,32 @@ const due = (list: Milestone[], today = TODAY) => summarize(list, 0, today).dueT
 
 describe('summarize', () => {
   it('returns zeros and moved: null for no milestones', () => {
-    expect(summarize([], 0, TODAY)).toEqual({ dueThisWeek: 0, overdue: 0, conflicts: 0, moved: null })
+    expect(summarize([], 0, TODAY)).toEqual({ dueThisWeek: 0, overdue: 0, pastGoal: 0, conflicts: 0, moved: null })
   })
 
   it('passes the conflict count through and always reports moved as null', () => {
     const s = summarize([ms({ deadline: '2026-12-05' })], 7, TODAY)
     expect(s.conflicts).toBe(7)
     expect(s.moved).toBeNull()
+  })
+
+  describe('overdue vs pastGoal (disjoint)', () => {
+    it('counts past-deadline as overdue and past-goal-only as pastGoal, never both', () => {
+      const s = summarize(
+        [
+          ms({ goal: '2026-11-01', deadline: '2026-11-20' }), // past deadline (and goal) → overdue
+          ms({ deadline: '2026-11-20' }), // overdue
+          ms({ goal: '2026-11-01', deadline: '2027-01-10' }), // past goal only
+          ms({ goal: '2026-11-01' }), // past goal only
+          ms({ goal: '2026-11-01', deadline: '2026-11-20', done: true }), // done: neither
+          ms({ goal: '2027-01-01', deadline: '2027-02-01' }), // upcoming: neither
+        ],
+        0,
+        TODAY,
+      )
+      expect(s.overdue).toBe(2)
+      expect(s.pastGoal).toBe(2)
+    })
   })
 
   describe('dueThisWeek', () => {
