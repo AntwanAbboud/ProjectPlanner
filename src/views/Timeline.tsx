@@ -42,7 +42,7 @@ type Props = {
 export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelect }: Props) {
   const [ppd, setPpd] = useState(PX_PER_DAY.month)
   const [showDeadlines, setShowDeadlines] = useState(false)
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set([ALL_TEAMS]))
   const scroller = useRef<HTMLDivElement>(null)
 
   const range = timeRange(milestones, today)
@@ -68,13 +68,13 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelec
     id: s.key, team: ALL_TEAMS, title: s.title, goal: s.goal, deadline: s.deadline,
     status: milestoneStatus(s, today), critical: s.milestones.some((m) => m.relevance === 'Car-critical'),
     conflict: s.milestones.some((m) => conflictKeys?.has(m.key)), selected: s.milestones.some((m) => m.key === selectedKey),
-    color: 'var(--accent)', milestones: s.milestones, badge: `×${s.teams.length} teams`,
+    color: 'var(--ink)', milestones: s.milestones, badge: `×${s.teams.length} teams`,
     tooltip: [s.title, s.teams.join(', '), milestoneStatus(s, today)].join('\n'),
   }))
   const lanes: Lane[] = groupByTeam(rest).map(({ team, milestones: ms }) => ({
     id: team, name: team, color: teamColor(team), items: ms.map(toItem),
   }))
-  const pinned: Lane[] = sharedItems.length ? [{ id: ALL_TEAMS, name: ALL_TEAMS, color: 'var(--accent)', items: sharedItems }] : []
+  const pinned: Lane[] = sharedItems.length ? [{ id: ALL_TEAMS, name: ALL_TEAMS, color: 'var(--ink)', items: sharedItems }] : []
 
   const stack = (ls: Lane[]): { laid: LaidLane[]; height: number } => {
     let top = 0

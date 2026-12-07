@@ -15,7 +15,7 @@ type Props = {
   onFiles: (e: ChangeEvent<HTMLInputElement>) => void
 }
 
-const DAY = 24 * 60 * 60 * 1000
+const STALE_AFTER = 8 * 24 * 60 * 60 * 1000 // weekly sync + a day of slack
 
 export function TopBar({ view, conflictCount, fetchedAt, hasData, now = new Date(), canRefresh, refreshing, onView, onRefresh, onFiles }: Props) {
   const tabs: [View, string][] = [['timeline', 'Timeline'], ['upcoming', 'Upcoming'], ['conflicts', `Conflicts (${conflictCount})`], ['changes', 'Changes']]
@@ -31,7 +31,7 @@ export function TopBar({ view, conflictCount, fetchedAt, hasData, now = new Date
         ))}
       </div>
       {fetched ? (
-        <span className="freshness" data-stale={now.getTime() - fetched.getTime() > DAY}>
+        <span className="freshness" data-stale={now.getTime() - fetched.getTime() > STALE_AFTER}>
           {`Updated ${formatDistance(fetched, now)} ago`}
         </span>
       ) : (

@@ -60,3 +60,18 @@ Split so each step can be reviewed:
 - Run `scripts/fetch-sheet.ts` locally against the real published URLs and check the warnings.
 - Trigger the Action manually and confirm the snapshot commit and the Pages deploy.
 - Open the Pages URL in a fresh browser, check that the timeline renders, Refresh works and a filtered URL hash reproduces the same view.
+
+## Status (2026-12-07)
+Done and live: M0–M6 (Changes view; shows real changes after the second weekly snapshot), UI1–UI3 restyle, four-colour status, waterfall timeline, weekly Sunday sync with gzipped snapshots (`public/data/snapshots/`), dates limited to 2026–2027 (`MIN_YEAR`/`MAX_YEAR` in `src/import/parseTab.ts`). Source is a COPY of the sheet (`public/sources.json`, regenerate with `npm run sources -- <pubhtml-url>`; swap to the real sheet once verified).
+
+## Timeline polish (issue #11: items 1, 3, 4, 5 done; 2 and 6 left open)
+Found while reviewing the live site with real data (508 milestones). Do as one small milestone: GitHub issue → tests → implementation → commit `Closes #N`.
+
+1. **"All teams" lane is too tall.** It has ~29 rows, mostly past dates, and fills the first screen so team lanes need scrolling. Collapse it by default (state in `Timeline.tsx`, `collapsed` Set initial value; keep it expandable). Alternative if collapsing hides too much: show only open (not done/not past) rows by default with a "show past" toggle.
+2. **Open on what matters.** Initial vertical position is the top of the list, but past milestones are the bulk. Consider collapsing lanes with nothing open this month, or scrolling each lane's first row to the first not-yet-done item. Decide when building; keep it simple (functionality over complexity).
+3. **Status filter buttons wrap** to two lines in the 17rem filter rail (`.filter-group .seg` in `src/styles.css`). Make the segments fit (smaller padding or two-by-two grid) without changing `FilterBar.tsx` behaviour.
+4. **"All teams" lane has no colour dot** (`color: 'var(--accent)'` in `Timeline.tsx` no longer exists after the restyle). Use `var(--ink)`.
+5. **Freshness label:** `TopBar.tsx` marks data stale after 24 h (`DAY`); with a weekly sync use 8 days.
+6. **Skipped earlier, optional:** ghost markers for moved milestones (needs `diffMilestones` from `src/domain/diff.ts`), detail drawer, import modal, keyboard shortcut sheet (`docs/UI.md` §8).
+
+Tests: extend `src/views/Timeline.test.tsx` (default-collapsed lane, expand button label "Expand All teams"), `TopBar.test.tsx` (stale threshold). Verify on the live site with Chrome after deploy (hard reload; Pages caches index.html 10 min) and re-run the timing check: ~2.8k DOM nodes, ~70 ms per zoom or click.

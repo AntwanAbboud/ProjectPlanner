@@ -239,6 +239,10 @@ describe('Timeline All teams lane', () => {
   it('appears only when milestones are shared and shows a ×N teams badge', () => {
     renderTimeline([shared('Aero'), shared('Chassis'), shared('HR')])
     expect(screen.getByText('All teams')).toBeTruthy()
+    // Collapsed by default: no marker until expanded.
+    expect(screen.queryAllByRole('button', { name: /Brake review/ })).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Expand All teams' }))
+    expect(screen.getByRole('button', { name: 'Collapse All teams' })).toBeTruthy()
     expect(screen.getByText(/×3 teams/)).toBeTruthy()
     // Merged into one marker, not repeated in the team lanes.
     expect(screen.getAllByRole('button', { name: /Brake review/ })).toHaveLength(1)

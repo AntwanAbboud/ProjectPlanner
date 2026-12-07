@@ -83,8 +83,8 @@ button:focus-visible, .btn:focus-within, select:focus-visible, input:focus-visib
 .filter-group { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.8rem; color: var(--mut); border: 0; margin: 0; padding: 0; }
 .filter-title { font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; display: flex; justify-content: space-between; align-items: center; }
 .link-btn { border: 0; background: none; padding: 0; min-height: 0; color: var(--ink); text-decoration: underline; font-size: 0.8rem; text-transform: none; letter-spacing: 0; }
-.filter-group .seg { align-self: flex-start; flex-wrap: wrap; }
-.filter-group .seg button { padding: 0.3rem 0.6rem; min-height: 2rem; font-size: 0.85rem; }
+.filter-group .seg { align-self: flex-start; }
+.filter-group .seg button { padding: 0.3rem 0.45rem; min-height: 2rem; font-size: 0.85rem; }
 @media (max-width: 800px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
   .rail { position: static; }

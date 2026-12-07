@@ -62,16 +62,16 @@ describe('TopBar', () => {
       expect(screen.getByText('Updated 12 minutes ago')).toBeTruthy()
     })
 
-    it('is not stale within 24 hours', () => {
-      setup({ fetchedAt: ago(23 * HOUR) })
+    it('is not stale within 8 days', () => {
+      setup({ fetchedAt: ago(7 * 24 * HOUR) })
       expect(screen.getByText(/^Updated /).getAttribute('data-stale')).not.toBe('true')
     })
 
-    it('is stale (data-stale="true") when older than 24 hours', () => {
-      setup({ fetchedAt: ago(25 * HOUR) })
+    it('is stale (data-stale="true") when older than 8 days', () => {
+      setup({ fetchedAt: ago(9 * 24 * HOUR) })
       const el = screen.getByText(/^Updated /)
       expect(el.getAttribute('data-stale')).toBe('true')
-      expect(el.textContent).toBe('Updated 1 day ago')
+      expect(el.textContent).toBe('Updated 9 days ago')
     })
 
     it('shows "Imported from files" when there is data but no fetchedAt', () => {
