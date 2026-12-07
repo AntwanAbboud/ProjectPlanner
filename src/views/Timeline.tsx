@@ -220,10 +220,10 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelec
           Show hard deadlines
         </label>
         <span className="tl-legend" aria-label="Colour legend">
-          <i style={{ background: 'var(--green)' }} />Done
-          <i style={{ background: 'var(--red)' }} />Past deadline
-          <i style={{ background: 'var(--yellow)' }} />Past goal
-          <i style={{ background: 'var(--gray)' }} />Upcoming
+          <span className="tl-swatch" style={{ background: 'var(--green)' }} />Done
+          <span className="tl-swatch" style={{ background: 'var(--red)' }} />Past deadline
+          <span className="tl-swatch" style={{ background: 'var(--yellow)' }} />Past goal
+          <span className="tl-swatch" style={{ background: 'var(--gray)' }} />Upcoming
         </span>
       </div>
       <div
