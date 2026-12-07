@@ -15,7 +15,7 @@ export type Filters = {
 
 const VIEWS: View[] = ['timeline', 'upcoming', 'conflicts']
 const RANGES: Range[] = ['week', '2w', 'month', 'season']
-const STATUSES: Status[] = ['open', 'overdue', 'done']
+const STATUSES: Status[] = ['open', 'behind', 'overdue', 'done']
 const RELEVANCES: Relevance[] = ['Team', 'Cross-team', 'Car-critical']
 
 const decode = (s: string) => {

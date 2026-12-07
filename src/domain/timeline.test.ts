@@ -71,9 +71,12 @@ describe('milestoneStatus', () => {
     ['overdue (deadline passed, not done)', ms({ deadline: '2026-09-30' }), 'overdue'],
     ['open (deadline in the future)', ms({ deadline: '2026-10-20' }), 'open'],
     ['done wins over overdue', ms({ done: true, deadline: '2026-09-01' }), 'done'],
-    ['goal past but deadline future → open', ms({ goal: '2026-09-01', deadline: '2026-10-20' }), 'open'],
-    ['no deadline (only past goal) → open', ms({ goal: '2026-09-01' }), 'open'],
+    ['goal past but deadline future → behind', ms({ goal: '2026-09-01', deadline: '2026-10-20' }), 'behind'],
+    ['no deadline (only past goal) → behind', ms({ goal: '2026-09-01' }), 'behind'],
     ['deadline == today → open', ms({ deadline: TODAY }), 'open'],
+    ['goal == today → open', ms({ goal: TODAY, deadline: '2026-10-20' }), 'open'],
+    ['goal future → open', ms({ goal: '2026-10-10' }), 'open'],
+    ['past goal and past deadline → overdue', ms({ goal: '2026-09-01', deadline: '2026-09-15' }), 'overdue'],
   ] as const)('%s', (_name, m, expected) => {
     expect(milestoneStatus(m, TODAY)).toBe(expected)
   })

@@ -7,6 +7,9 @@
   --accent: #2563eb;
   --red: #c62828;
   --amber: #b26a00;
+  --green: #2e9e5b;
+  --yellow: #e0a800;
+  --gray: #a8b0b9;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -19,6 +22,9 @@
     --accent: #6ea0ff;
     --red: #ff6b6b;
     --amber: #f0a742;
+    --green: #4cc47f;
+    --yellow: #f2c230;
+    --gray: #7d8791;
   }
 }
 body {
@@ -72,6 +78,8 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
 /* Timeline */
 .tl-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-bottom: 0.5rem; }
 .tl-controls button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.tl-legend { display: flex; align-items: center; gap: 0.3rem; margin-left: auto; font-size: 0.8rem; color: var(--muted); }
+.tl-legend i { width: 10px; height: 10px; transform: rotate(45deg); margin-left: 0.5rem; }
 .tl-controls label { display: flex; align-items: center; gap: 0.3rem; margin-left: 0.5rem; font-size: 0.85rem; }
 .tl-scroller {
   position: relative; overflow: auto; max-height: 70vh; cursor: grab; user-select: none;
@@ -114,5 +122,3 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
 .tl-glyph-text { fill: #fff; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .tl-deadline { fill: var(--surface); stroke-width: 2; }
 .tl-ring { fill: none; stroke: var(--red); stroke-width: 2; }
-.tl-bubble circle { fill: var(--accent); }
-.tl-bubble-text { fill: #fff; font-weight: 700; text-anchor: middle; dominant-baseline: central; }

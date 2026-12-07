@@ -1,8 +1,8 @@
-import { addDays, format, parseISO } from 'date-fns'
 import type { Milestone } from '../domain/types'
 import { weekendDays, weekCells, monthCells } from '../domain/timeline'
-import { CLUSTER_BELOW_PPD, ROW_H, shortDate, type Entry, type LaidLane } from './timelineLayout'
+import { DETAIL_MIN_PPD, ROW_H, shortDate, type Entry, type LaidLane } from './timelineLayout'
 
+const STATUS_FILL = { done: 'var(--green)', overdue: 'var(--red)', behind: 'var(--yellow)', open: 'var(--gray)' } as const
 const diamond = (cx: number, cy: number, r: number) => `M${cx} ${cy - r}L${cx + r} ${cy}L${cx} ${cy + r}L${cx - r} ${cy}Z`
 
 type GroupProps = {
@@ -15,47 +15,29 @@ type GroupProps = {
   todayX: number
   showDeadlines: boolean
   onSelect: (m: Milestone) => void
-  onZoomTo: (day: number) => void
 }
 
 /** One SVG holding a stack of lanes: backgrounds, weekend shading, grid, then items. */
-export function LaneGroup({ lanes, width, height, range, ppd, x, todayX, showDeadlines, onSelect, onZoomTo }: GroupProps) {
+export function LaneGroup({ lanes, width, height, range, ppd, x, todayX, showDeadlines, onSelect }: GroupProps) {
   return (
     <svg width={width} height={height} className="tl-svg">
       {lanes.map((l, i) => (
         <rect key={l.id} x={0} y={l.top} width={width} height={l.height} className={i % 2 ? 'tl-lane-odd' : 'tl-lane-even'} />
       ))}
-      {ppd >= CLUSTER_BELOW_PPD &&
+      {ppd >= DETAIL_MIN_PPD &&
         weekendDays(range).map((d) => (
           <rect key={d} x={x(d) - ppd / 2} y={0} width={2 * ppd} height={height} className="tl-weekend" />
         ))}
       {monthCells(range).map((c) => (
         <line key={c.date} x1={x(c.date) - ppd / 2} x2={x(c.date) - ppd / 2} y1={0} y2={height} className="tl-grid" />
       ))}
-      {ppd >= CLUSTER_BELOW_PPD &&
+      {ppd >= DETAIL_MIN_PPD &&
         weekCells(range).map((c) => (
           <line key={c.date} x1={x(c.date) - ppd / 2} x2={x(c.date) - ppd / 2} y1={0} y2={height} className="tl-grid tl-grid-week" />
         ))}
       <line x1={todayX} x2={todayX} y1={0} y2={height} className="tl-today" />
       {lanes.flatMap((l) =>
-        l.entries.map((e) =>
-          e.kind === 'bubble' ? (
-            <g
-              key={e.ids[0]}
-              role="button"
-              tabIndex={0}
-              aria-label={`${e.ids.length} milestones around ${shortDate(format(addDays(parseISO(range.start), e.day), 'yyyy-MM-dd'))}, zoom in`}
-              className="tl-item tl-bubble"
-              onClick={() => onZoomTo(e.day)}
-              onKeyDown={(ev) => activate(ev, () => onZoomTo(e.day))}
-            >
-              <circle cx={e.x} cy={e.cy} r={12} />
-              <text x={e.x} y={e.cy} className="tl-bubble-text">{`+${e.ids.length}`}</text>
-            </g>
-          ) : (
-            <ItemMark key={e.item.id} e={e} cy={e.cy} x={x} showDeadlines={showDeadlines} onSelect={onSelect} />
-          ),
-        ),
+        l.entries.map((e) => <ItemMark key={e.item.id} e={e} cy={e.cy} x={x} showDeadlines={showDeadlines} onSelect={onSelect} />),
       )}
     </svg>
   )
@@ -75,7 +57,7 @@ function ItemMark({
   showDeadlines,
   onSelect,
 }: {
-  e: Extract<Entry, { kind: 'item' }>
+  e: Entry
   cy: number
   x: (date: string) => number
   showDeadlines: boolean
@@ -83,7 +65,7 @@ function ItemMark({
 }) {
   const { item } = e
   const r = item.critical ? 8 : 6
-  const fill = item.status === 'done' ? 'var(--muted)' : item.status === 'overdue' ? 'var(--red)' : item.color
+  const fill = STATUS_FILL[item.status]
   const gx = item.goal ? x(item.goal) : undefined
   const dx = item.deadline && (showDeadlines || !item.goal) ? x(item.deadline) : undefined
   const select = () => onSelect(item.milestones[0])
@@ -108,7 +90,7 @@ function ItemMark({
         className={item.selected ? 'tl-hit tl-selected' : 'tl-hit'}
       />
       {gx !== undefined && dx !== undefined && (
-        <line x1={gx} x2={dx} y1={cy} y2={cy} stroke={item.color} strokeWidth={3} opacity={0.45} />
+        <line x1={gx} x2={dx} y1={cy} y2={cy} stroke={fill} strokeWidth={3} opacity={0.45} />
       )}
       {dx !== undefined && (
         <rect data-marker="deadline" x={dx - 1.5} y={cy - 7} width={3} height={14} className="tl-deadline" stroke={fill} />

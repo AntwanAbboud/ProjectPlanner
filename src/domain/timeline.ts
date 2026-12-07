@@ -20,14 +20,16 @@ export function presetFor(ppd: number): Preset | undefined {
   return (Object.keys(PX_PER_DAY) as Preset[]).find((p) => PX_PER_DAY[p] === ppd)
 }
 
-export type Status = 'done' | 'overdue' | 'open'
+/** done = green, overdue = red (past hard deadline), behind = yellow (past goal), open = gray. */
+export type Status = 'done' | 'overdue' | 'behind' | 'open'
 
 const ISO = 'yyyy-MM-dd'
 const iso = (d: Date) => format(d, ISO)
 
-export function milestoneStatus(m: Pick<Milestone, 'done' | 'deadline'>, today: string): Status {
+export function milestoneStatus(m: Pick<Milestone, 'done' | 'goal' | 'deadline'>, today: string): Status {
   if (m.done) return 'done'
   if (m.deadline && m.deadline < today) return 'overdue'
+  if (m.goal && m.goal < today) return 'behind'
   return 'open'
 }
 

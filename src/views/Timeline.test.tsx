@@ -339,50 +339,48 @@ describe('Timeline zoom', () => {
   })
 })
 
-describe('Timeline clusters', () => {
-  const close = (n: number, extra: Partial<Milestone> = {}) =>
-    Array.from({ length: n }, (_, i) =>
-      ms({ title: `Close ${i + 1}`, goal: `2026-10-0${i + 3}`, ...extra }),
-    )
+describe('Timeline waterfall', () => {
+  const rowY = (title: string) => {
+    const g = item(title)
+    return Number(g.querySelector('[data-marker="goal"]')!.getAttribute('d')!.match(/^M[\d.]+ ([\d.]+)/)![1])
+  }
 
-  it('shows a "+N" bubble at season zoom for 3+ close items and hides them individually', () => {
-    renderTimeline(close(4))
-    zoom('Season')
-    const bubble = screen.getByRole('button', { name: /^4 milestones around .+, zoom in$/ })
-    expect(bubble.textContent).toContain('+4')
-    expect(screen.getByText('+4')).toBeTruthy()
-    expect(queryItem('Close 1')).toBeNull()
+  it('gives every milestone of a team its own row, ordered by date, at every zoom', () => {
+    const items = [
+      ms({ title: 'Third', goal: '2026-10-20' }),
+      ms({ title: 'First', goal: '2026-10-03' }),
+      ms({ title: 'Second', goal: '2026-10-04' }),
+    ]
+    renderTimeline(items)
+    for (const z of ['Month', 'Season']) {
+      zoom(z)
+      expect(rowY('First')).toBeLessThan(rowY('Second'))
+      expect(rowY('Second')).toBeLessThan(rowY('Third'))
+    }
   })
 
-  it('does not cluster two close items', () => {
-    renderTimeline(close(2))
+  it('never draws cluster bubbles', () => {
+    renderTimeline(Array.from({ length: 5 }, (_, i) => ms({ title: `Close ${i + 1}`, goal: `2026-10-0${i + 3}` })))
     zoom('Season')
     expect(screen.queryByText(/^\+\d+$/)).toBeNull()
     expect(queryItem('Close 1')).toBeTruthy()
-    expect(queryItem('Close 2')).toBeTruthy()
   })
+})
 
-  it('does not cluster at month zoom', () => {
-    renderTimeline(close(4))
-    expect(screen.queryByText(/^\+\d+$/)).toBeNull()
-    expect(queryItem('Close 1')).toBeTruthy()
-  })
-
-  it('never clusters the selected milestone', () => {
-    const items = close(3)
-    renderTimeline(items, { selectedKey: items[1].key })
-    zoom('Season')
-    expect(queryItem('Close 2')).toBeTruthy()
-    expect(screen.queryByText('+3')).toBeNull()
-  })
-
-  it('clicking the bubble switches to the 2 weeks preset', () => {
-    renderTimeline(close(3))
-    zoom('Season')
-    fireEvent.click(screen.getByRole('button', { name: /^3 milestones around .+, zoom in$/ }))
-    expect(pressed()).toEqual(['2 weeks'])
-    expect(screen.queryByText('+3')).toBeNull()
-    expect(queryItem('Close 1')).toBeTruthy()
+describe('Timeline status colours', () => {
+  const fillOf = (title: string) => item(title).querySelector('[data-marker="goal"]')!.getAttribute('fill')
+  it('uses green for done, red for overdue, yellow for behind and gray for open', () => {
+    renderTimeline([
+      ms({ title: 'D', goal: '2026-09-01', done: true }),
+      ms({ title: 'R', goal: '2026-08-01', deadline: '2026-09-01' }),
+      ms({ title: 'Y', goal: '2026-09-01', deadline: '2026-11-01' }),
+      ms({ title: 'G', goal: '2026-11-01', deadline: '2026-12-01' }),
+    ])
+    expect(item('Y').getAttribute('data-status')).toBe('behind')
+    expect(fillOf('D')).toBe('var(--green)')
+    expect(fillOf('R')).toBe('var(--red)')
+    expect(fillOf('Y')).toBe('var(--yellow)')
+    expect(fillOf('G')).toBe('var(--gray)')
   })
 })
 

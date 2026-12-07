@@ -79,7 +79,7 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelec
   const stack = (ls: Lane[]): { laid: LaidLane[]; height: number } => {
     let top = 0
     const laid = ls.map((l) => {
-      const lane = layoutLane(l, collapsed.has(l.id), top, ppd, x, showDeadlines)
+      const lane = layoutLane(l, collapsed.has(l.id), top, x, showDeadlines)
       top += lane.height
       return lane
     })
@@ -124,7 +124,6 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelec
   const choosePreset = (p: Preset) => {
     if (!setScale(PX_PER_DAY[p], live.current.todayDays, focusV(1 / 3))) goToday()
   }
-  const zoomToDay = (day: number) => setScale(PX_PER_DAY['2weeks'], day + 0.5, focusV(1 / 2))
 
   useLayoutEffect(() => {
     if (!pending.current) return
@@ -203,7 +202,7 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelec
   const group = (g: { laid: LaidLane[]; height: number }) => (
     <LaneGroup
       lanes={g.laid} width={width} height={g.height} range={range} ppd={ppd} x={x} todayX={todayX}
-      showDeadlines={showDeadlines} onSelect={onSelect} onZoomTo={zoomToDay}
+      showDeadlines={showDeadlines} onSelect={onSelect}
     />
   )
 
@@ -220,6 +219,12 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelec
           <input type="checkbox" checked={showDeadlines} onChange={(e) => setShowDeadlines(e.target.checked)} />
           Show hard deadlines
         </label>
+        <span className="tl-legend" aria-label="Colour legend">
+          <i style={{ background: 'var(--green)' }} />Done
+          <i style={{ background: 'var(--red)' }} />Past deadline
+          <i style={{ background: 'var(--yellow)' }} />Past goal
+          <i style={{ background: 'var(--gray)' }} />Upcoming
+        </span>
       </div>
       <div
         ref={scroller}

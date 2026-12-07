@@ -12,7 +12,7 @@ Requirements: `SPEC.md` (repo root). Conventions: `CLAUDE.md`.
 - **Visibility:** public repo and public Pages site are OK.
 - **v1 views:** Timeline, Upcoming, Conflicts. Changes and editing come later.
 - **Key:** team + normalized title until teams add an `ID` column. IDs are required before the editing milestone.
-- **Fixtures:** you export real CSVs (e.g. Organisation, Chassis, Vehicle Dynamics) into `fixtures/`. Claude does not search Drive or the web for the sheet.
+- **Fixtures:** you export real CSVs (e.g. Organisation, Chassis, Vehicle Dynamics) into `test_milestones/`. Claude does not search Drive or the web for the sheet.
 - **Deploy early:** the Pages deploy workflow was pulled forward before M2 (issue #7), so every push to `main` is live at https://antwanabboud.github.io/ProjectPlanner/. M3 keeps only the sheet sync and Refresh.
 
 ## Milestones
@@ -26,7 +26,7 @@ Set up Vite + React + TS strict, Vitest, oxlint, and the `npm` scripts from CLAU
 - `src/import/parseTab.ts`: raw CSV rows → `{milestones, warnings}`. It finds the header by looking for "Milestone" (handles the Organisation tab's column K), parses d/m/yyyy dates into `YYYY-MM-DD`, handles `Responsible?`, skips FALSE-only spacer rows, ignores extra columns, and ignores the "Deadline sorting" tab.
 - It never throws on bad input. Problems go into the warnings instead.
 - The same pure code must run both in Node (the Action) and in the browser.
-- Tests run against the files in `fixtures/`. Manual CSV upload is the dev and fallback import path.
+- Tests run against the files in `test_milestones/`. Manual CSV upload is the dev and fallback import path.
 
 ### M2 – Timeline view
 Custom SVG with one swimlane per team, week/month/season zoom and a today line. Goal and deadline are joined by a line. Done items are muted and overdue items are red. Clicking an item opens a detail panel. An import summary shows rows per team and the warnings.

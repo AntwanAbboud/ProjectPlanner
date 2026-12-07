@@ -41,7 +41,7 @@ describe('FilterBar', () => {
   it('offers fixed status, relevance and range options', () => {
     setup()
     const opts = (label: string) => within(screen.getByLabelText(label)).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
-    expect(opts('Status')).toEqual(['open', 'overdue', 'done'])
+    expect(opts('Status')).toEqual(['open', 'behind', 'overdue', 'done'])
     expect(opts('Relevance')).toEqual(['Team', 'Cross-team', 'Car-critical'])
     expect(opts('Range')).toEqual(['', 'week', '2w', 'month', 'season'])
   })
