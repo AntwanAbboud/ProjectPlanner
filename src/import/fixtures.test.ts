@@ -9,7 +9,7 @@ import { parseTabs, tabNameFromFilename } from './parseTabs'
 
 // Real exports of "Milestones ER27". Row numbers below are spreadsheet rows
 // (a quoted multi-line cell counts as one row), counted independently with Python.
-const FIXTURES_DIR = fileURLToPath(new URL('../../fixtures/', import.meta.url))
+const FIXTURES_DIR = fileURLToPath(new URL('../../test_milestones/', import.meta.url))
 
 const EXPECTED = [
   { file: 'Milestones ER27 - Aero.csv', team: 'Aero', count: 54 },

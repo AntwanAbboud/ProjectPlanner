@@ -7,7 +7,7 @@ import { parseTab } from '../import/parseTab'
 import { tabNameFromFilename } from '../import/parseTabs'
 import { detectConflicts } from './conflicts'
 
-const DIR = fileURLToPath(new URL('../../fixtures/', import.meta.url))
+const DIR = fileURLToPath(new URL('../../test_milestones/', import.meta.url))
 
 describe('detectConflicts on real fixtures', () => {
   it('does not throw and returns well-formed, uniquely-identified conflicts', () => {

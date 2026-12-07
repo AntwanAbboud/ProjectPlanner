@@ -6,17 +6,24 @@ teams' milestones conflict. Full requirements: @SPEC.md · Roadmap: @docs/PLAN.m
 
 ## Project status & decision-making
 - This is a demo to evaluate whether the tool is useful for LiU Formula Student.
-  Favour shipping something working over polish.
+  Favor functionality over complexity.
 - Claude owns technical decisions (libraries, tooling, structure, implementation details):
   make the call, note it in the commit message or issue, and keep going. Prefer
   well-known existing packages over hand-written code.
 - Only ask the user about scope, spec or priorities (what to build, not how), and batch
   those questions between milestones, never in the middle of a task.
 
+## Reference
+- In `beta_concept/` there is a concept created as an artifact with claude cowork. It works well but lacks a critical concept:
+  - Missing updates from the google sheets document, is currently a freeze from one export. Want: Update weekly, every sunday evening.
+
 ## Stack
 - Vite + React + TypeScript (strict). No backend in v1; static deploy (Pages).
 - CSV parsing: PapaParse. Dates: date-fns. Timeline: custom SVG (no heavy chart lib).
-- Tests: Vitest. Parser and conflict logic must have unit tests against `fixtures/`.
+- Tests: Vitest. Parser and conflict logic must have unit tests against `test_milestones/`.
+
+## Test data
+- In `test_milestones/` there are .csv files containing test data that can be used both for testing and visualizing for human testing.
 
 ## Commands
 - `npm run dev` – dev server
@@ -39,7 +46,7 @@ teams' milestones conflict. Full requirements: @SPEC.md · Roadmap: @docs/PLAN.m
   agent) → implementation (separate agent) → run tests → check the diff for excess code →
   commit with `Closes #N` and push to main. Plan at the start; don't stop for approval mid-task.
 - Small commits per feature, with tests. Don't refactor unrelated code.
-- `fixtures/` holds real sheet exports named `Milestone ER27 - <team>.csv`; the team
+- `test_milestones/` holds real sheet exports named `Milestone ER27 - <team>.csv`; the team
   comes from A1, or from the filename (strip the `Milestone ER27 - ` prefix) if A1 is empty.
 - When the sheet format surprises you, add a fixture reproducing it and a test before fixing.
 - Add dependencies freely when they clearly save code; keep the list lean.

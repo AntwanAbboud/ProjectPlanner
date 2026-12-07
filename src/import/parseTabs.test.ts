@@ -12,7 +12,7 @@ describe('tabNameFromFilename', () => {
     ['Milestones ER27 - Aero.csv', 'Aero'],
     ['Milestone ER27 - HR.csv', 'HR'],
     ['Milestones ER27 - Vehicle Dynamics.csv', 'Vehicle Dynamics'],
-    ['fixtures/Milestones ER27 - Organisation.csv', 'Organisation'],
+    ['test_milestones/Milestones ER27 - Organisation.csv', 'Organisation'],
     ['/abs/path/to/Milestones ER27 - Internal Systems.csv', 'Internal Systems'],
     ['Chassis.csv', 'Chassis'],
     ['Milestones ER27 - Deadline sorting.csv', 'Deadline sorting'],

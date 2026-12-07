@@ -111,7 +111,7 @@ describe('mergeShared', () => {
 })
 
 describe('mergeShared on real fixtures', () => {
-  const DIR = fileURLToPath(new URL('../../fixtures/', import.meta.url))
+  const DIR = fileURLToPath(new URL('../../test_milestones/', import.meta.url))
   const all = readdirSync(DIR)
     .filter((f) => f.endsWith('.csv'))
     .flatMap((f) => parseTab(readFileSync(DIR + f, 'utf8'), tabNameFromFilename(f)).milestones)
