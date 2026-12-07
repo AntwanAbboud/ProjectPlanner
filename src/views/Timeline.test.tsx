@@ -367,6 +367,13 @@ describe('Timeline waterfall', () => {
   })
 })
 
+describe('Timeline axis cost', () => {
+  it('draws a handful of nodes for the weekend/week grid however long the range is', () => {
+    renderTimeline([ms({ title: 'Early', goal: '2022-01-10' }), ms({ title: 'Late', goal: '2027-06-10' })])
+    expect(scroller().querySelectorAll('svg *').length).toBeLessThan(600)
+  })
+})
+
 describe('Timeline status colours', () => {
   const fillOf = (title: string) => item(title).querySelector('[data-marker="goal"]')!.getAttribute('fill')
   it('uses green for done, red for overdue, yellow for behind and gray for open', () => {

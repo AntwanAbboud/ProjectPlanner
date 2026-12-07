@@ -149,6 +149,15 @@ describe('parseTab – dates', () => {
     },
   )
 
+  it.each(['01/05/1026', '1/1/0026', '01/05/2126', '5/5/1999'])('rejects the implausible year in %s with a warning', (input) => {
+    const result = parseTab(tab([`X,05/10/2026,${input},,FALSE,,,`]), 'Aero')
+    const m = only(result)
+    expect(m.goal).toBe('2026-10-05')
+    expect(m.deadline).toBeUndefined()
+    expect(result.warnings).toHaveLength(1)
+    expect(result.warnings[0].message).toMatch(/year/i)
+  })
+
   it.each(['-', '–', 'n/a', 'N/A'])('treats the placeholder %s as an empty date without a warning', (input) => {
     const result = parseTab(tab([`X,${input},${input},,FALSE,,,`]), 'Aero')
     expect(result.warnings).toEqual([])

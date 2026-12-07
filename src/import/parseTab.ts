@@ -22,6 +22,10 @@ const RELEVANCE: readonly string[] = ['Team', 'Cross-team', 'Car-critical'] sati
 const DATE_RE = /^(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}))(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/
 
 /** Cell values that mean "no date", not a typo. */
+/** Years outside this window are sheet typos (e.g. 1026); they would stretch the timeline for centuries. */
+const MIN_YEAR = 2000
+const MAX_YEAR = 2099
+const DATE_LIKE = /^\d{1,2}\/\d{1,2}\/\d{2,4}/
 const NO_DATE = new Set(['-', '–', 'n/a'])
 
 /** Parses a d/m/yyyy or d/m/yy (20yy) date, optionally with a time, to YYYY-MM-DD; null if invalid. */
@@ -29,7 +33,9 @@ function toIsoDate(cell: string): string | null {
   const m = DATE_RE.exec(cell)
   if (!m) return null
   const d = parse(m[1], m[1].length - m[1].lastIndexOf('/') === 3 ? 'd/M/yy' : 'd/M/yyyy', new Date(2000, 0, 1))
-  return isValid(d) ? format(d, 'yyyy-MM-dd') : null
+  if (!isValid(d)) return null
+  const year = d.getFullYear()
+  return year >= MIN_YEAR && year <= MAX_YEAR ? format(d, 'yyyy-MM-dd') : null
 }
 
 const splitList = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean)
@@ -77,7 +83,7 @@ export function parseTab(csvText: string, tabName: string): ImportResult {
       const cell = get(f)
       if (!cell || NO_DATE.has(cell.toLowerCase())) return undefined
       const iso = toIsoDate(cell)
-      if (iso === null) warn(row, `Unreadable ${label} "${cell}"`)
+      if (iso === null) warn(row, `Unreadable ${label} "${cell}"${DATE_LIKE.test(cell) ? ' (invalid date or implausible year)' : ''}`)
       return iso ?? undefined
     }
 

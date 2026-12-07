@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { format } from 'date-fns'
 import type { ImportResult, Milestone } from './domain/types'
 import { parseTabs } from './import/parseTabs'
@@ -38,10 +38,14 @@ function Shell() {
   const [selectedKey, setSelectedKey] = useState<string>()
   const [today] = useState(() => format(new Date(), 'yyyy-MM-dd'))
   const { view, filters, go } = useNav()
-  const visible = result ? applyFilters(result.milestones, filters, today) : []
-  const visibleKeys = new Set(visible.map((m) => m.key))
-  const conflicts = result ? detectConflicts(result.milestones, today).filter((c) => c.keys.some((k) => visibleKeys.has(k))) : []
-  const conflictKeys = new Set(conflicts.flatMap((c) => c.keys))
+  // Memoised: these are O(n) to O(n^2) and must not rerun on unrelated renders (selection, refresh state).
+  const visible = useMemo(() => (result ? applyFilters(result.milestones, filters, today) : []), [result, filters, today])
+  const allConflicts = useMemo(() => (result ? detectConflicts(result.milestones, today) : []), [result, today])
+  const conflicts = useMemo(() => {
+    const keys = new Set(visible.map((m) => m.key))
+    return allConflicts.filter((c) => c.keys.some((k) => keys.has(k)))
+  }, [allConflicts, visible])
+  const conflictKeys = useMemo(() => new Set(conflicts.flatMap((c) => c.keys)), [conflicts])
   const selected = result?.milestones.find((m) => m.key === selectedKey)
 
   useEffect(() => {

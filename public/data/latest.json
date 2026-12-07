@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-07T13:17:49.845Z",
+  "fetchedAt": "2026-12-07T13:41:47.671Z",
   "milestones": [
     {
       "key": "organisation:conceptual design finished",
@@ -6019,7 +6019,6 @@
       "team": "HR",
       "title": "Recruitment Feedback (Autumn)",
       "goal": "2026-10-05",
-      "deadline": "1026-05-01",
       "responsible": [
         "HR"
       ],
@@ -8511,6 +8510,11 @@
       "tab": "Packaging",
       "row": 90,
       "message": "Row has content but no milestone title; skipped"
+    },
+    {
+      "tab": "HR",
+      "row": 5,
+      "message": "Unreadable deadline \"01/05/1026\" (invalid date or implausible year)"
     }
   ]
 }

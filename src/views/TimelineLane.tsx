@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { Milestone } from '../domain/types'
 import { weekendDays, weekCells, monthCells } from '../domain/timeline'
 import { DETAIL_MIN_PPD, ROW_H, shortDate, type Entry, type LaidLane } from './timelineLayout'
@@ -19,22 +20,33 @@ type GroupProps = {
 
 /** One SVG holding a stack of lanes: backgrounds, weekend shading, grid, then items. */
 export function LaneGroup({ lanes, width, height, range, ppd, x, todayX, showDeadlines, onSelect }: GroupProps) {
+  const uid = useId()
+  const detail = ppd >= DETAIL_MIN_PPD
+  // Weekend shading and week lines are SVG patterns: a handful of nodes however long the axis is.
+  const firstSat = weekendDays(range)[0]
+  const firstMon = weekCells(range)[0]?.date
   return (
     <svg width={width} height={height} className="tl-svg">
+      <defs>
+        {firstSat && (
+          <pattern id={`${uid}-we`} patternUnits="userSpaceOnUse" x={x(firstSat) - ppd / 2} width={7 * ppd} height={64}>
+            <rect width={2 * ppd} height={64} className="tl-weekend" />
+          </pattern>
+        )}
+        {firstMon && (
+          <pattern id={`${uid}-wk`} patternUnits="userSpaceOnUse" x={x(firstMon) - ppd / 2} width={7 * ppd} height={64}>
+            <line x1={0} x2={0} y1={0} y2={64} className="tl-grid tl-grid-week" />
+          </pattern>
+        )}
+      </defs>
       {lanes.map((l, i) => (
         <rect key={l.id} x={0} y={l.top} width={width} height={l.height} className={i % 2 ? 'tl-lane-odd' : 'tl-lane-even'} />
       ))}
-      {ppd >= DETAIL_MIN_PPD &&
-        weekendDays(range).map((d) => (
-          <rect key={d} x={x(d) - ppd / 2} y={0} width={2 * ppd} height={height} className="tl-weekend" />
-        ))}
+      {detail && firstSat && <rect x={0} y={0} width={width} height={height} fill={`url(#${uid}-we)`} />}
       {monthCells(range).map((c) => (
         <line key={c.date} x1={x(c.date) - ppd / 2} x2={x(c.date) - ppd / 2} y1={0} y2={height} className="tl-grid" />
       ))}
-      {ppd >= DETAIL_MIN_PPD &&
-        weekCells(range).map((c) => (
-          <line key={c.date} x1={x(c.date) - ppd / 2} x2={x(c.date) - ppd / 2} y1={0} y2={height} className="tl-grid tl-grid-week" />
-        ))}
+      {detail && firstMon && <rect x={0} y={0} width={width} height={height} fill={`url(#${uid}-wk)`} />}
       <line x1={todayX} x2={todayX} y1={0} y2={height} className="tl-today" />
       {lanes.flatMap((l) =>
         l.entries.map((e) => <ItemMark key={e.item.id} e={e} cy={e.cy} x={x} showDeadlines={showDeadlines} onSelect={onSelect} />),
