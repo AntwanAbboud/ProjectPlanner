@@ -8,14 +8,17 @@ type Props = {
 }
 
 export function Conflicts({ conflicts, milestones, onShow }: Props) {
-  if (conflicts.length === 0) return <p>No conflicts found.</p>
+  if (conflicts.length === 0) return <p className="empty">No conflicts found.</p>
   const byKey = new Map(milestones.map((m) => [m.key, m]))
   return (
-    <ul style={{ listStyle: 'none', padding: 0 }}>
+    <ul className="list">
       {conflicts.map((c) => (
         <li key={c.id}>
-          <strong>{c.severity}</strong> <span>{c.message}</span>{' '}
-          <span>{c.keys.flatMap((k) => byKey.get(k)?.title ?? []).join(' · ')}</span>{' '}
+          <span className="sev" data-sev={c.severity}>{c.severity}</span>
+          <span className="conflict-text">
+            <span>{c.message}</span>{' '}
+            <span className="conflict-titles">{c.keys.flatMap((k) => byKey.get(k)?.title ?? []).join(' · ')}</span>
+          </span>
           <button onClick={() => onShow(c)}>Show on timeline</button>
         </li>
       ))}

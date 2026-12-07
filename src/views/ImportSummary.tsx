@@ -6,37 +6,37 @@ export function ImportSummary({ result }: { result: ImportResult }) {
   const { warnings } = result
 
   return (
-    <section>
+    <section className="panel">
       <h2>Import summary</h2>
-      <table>
+      <table className="table">
         <thead>
           <tr>
             <th>Team</th>
-            <th>Milestones</th>
+            <th className="num">Milestones</th>
           </tr>
         </thead>
         <tbody>
           {[...counts].map(([team, count]) => (
             <tr key={team}>
               <td>{team}</td>
-              <td>{count}</td>
+              <td className="num">{count}</td>
             </tr>
           ))}
-          <tr>
+          <tr className="total">
             <th>Total</th>
-            <td>{result.milestones.length}</td>
+            <td className="num">{result.milestones.length}</td>
           </tr>
         </tbody>
       </table>
       {warnings.length > 0 && (
-        <>
-          <h3>Warnings ({warnings.length})</h3>
+        <details className="panel">
+          <summary><h3>{`Warnings (${warnings.length})`}</h3></summary>
           <ul>
             {warnings.map((w, i) => (
               <li key={i}>{`${w.tab} row ${w.row}: ${w.message}`}</li>
             ))}
           </ul>
-        </>
+        </details>
       )}
     </section>
   )

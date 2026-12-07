@@ -62,6 +62,10 @@ function csvFile(team: string, rows: string[]): File {
   return new File([csv], `Milestones ER27 - ${team}.csv`, { type: 'text/csv' })
 }
 
+/** Names of the pressed toggle buttons inside a labelled filter group. */
+const pressedIn = (group: string) =>
+  within(screen.getByLabelText(group)).getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent)
+
 describe('App', () => {
   it('renders the "Milestone Planner" heading', () => {
     render(<App />)
@@ -288,8 +292,7 @@ describe('App', () => {
       window.location.hash = '#team=Aero,HR&q=wing'
       render(<App />)
       await screen.findByText(/Data as of/)
-      const teams = Array.from((screen.getByLabelText('Team') as HTMLSelectElement).selectedOptions).map((o) => o.value)
-      expect(teams).toEqual(['Aero', 'HR'])
+      expect(pressedIn('Team')).toEqual(['Aero', 'HR'])
       expect((screen.getByLabelText('Search') as HTMLInputElement).value).toBe('wing')
     })
 
@@ -317,7 +320,7 @@ describe('App', () => {
       window.location.hash = '#team=Chassis'
       expect(await screen.findByRole('button', { name: /Frame jig/ })).toBeTruthy()
       expect(screen.queryByRole('button', { name: /Wing concept/ })).toBeNull()
-      expect((screen.getByLabelText('Team') as HTMLSelectElement).selectedOptions[0].value).toBe('Chassis')
+      expect(pressedIn('Team')).toEqual(['Chassis'])
     })
 
     it('opens the Upcoming view from #view=upcoming, grouped by week', async () => {

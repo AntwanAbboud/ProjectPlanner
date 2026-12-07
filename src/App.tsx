@@ -100,6 +100,7 @@ function Shell() {
   return (
     <main className="app">
       <h1 className="visually-hidden">Milestone Planner</h1>
+      <div className="band">
       <TopBar
         view={view}
         conflictCount={conflicts.length}
@@ -111,15 +112,16 @@ function Shell() {
         onRefresh={onRefresh}
         onFiles={onFiles}
       />
+      {result?.fetchedAt && <p className="muted">Data as of {result.fetchedAt}</p>}
+      {result && <SummaryStrip summary={summarize(visible, conflicts.length, today)} onPick={onPick} />}
+      </div>
       {refreshError && (
         <p role="alert">
           Could not refresh from the sheet. <a href={ACTIONS_URL}>Run the sync action instead</a>.
         </p>
       )}
-      {result?.fetchedAt && <p className="muted">Data as of {result.fetchedAt}</p>}
       {result ? (
         <>
-          <SummaryStrip summary={summarize(visible, conflicts.length, today)} onPick={onPick} />
           <div className="shell">
             <div className="rail">
               <FilterBar

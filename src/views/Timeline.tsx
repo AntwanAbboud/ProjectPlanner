@@ -209,12 +209,14 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelec
   return (
     <section>
       <div role="group" aria-label="Zoom" className="tl-controls">
-        {PRESETS.map((z) => (
-          <button key={z.preset} type="button" aria-pressed={presetFor(ppd) === z.preset} onClick={() => choosePreset(z.preset)}>
-            {z.label}
-          </button>
-        ))}
-        <button type="button" onClick={goToday}>Today</button>
+        <span className="seg">
+          {PRESETS.map((z) => (
+            <button key={z.preset} type="button" aria-pressed={presetFor(ppd) === z.preset} onClick={() => choosePreset(z.preset)}>
+              {z.label}
+            </button>
+          ))}
+        </span>
+        <button type="button" className="chip" onClick={goToday}>Today</button>
         <label>
           <input type="checkbox" checked={showDeadlines} onChange={(e) => setShowDeadlines(e.target.checked)} />
           Show hard deadlines

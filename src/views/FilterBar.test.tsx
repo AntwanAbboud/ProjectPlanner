@@ -15,12 +15,10 @@ function setup(filters: Partial<Filters> = {}) {
   return { onChange, full }
 }
 
-/** Selects exactly `values` in a <select multiple> and fires change. */
-function pick(select: HTMLElement, values: string[]) {
-  const el = select as HTMLSelectElement
-  Array.from(el.options).forEach((o) => (o.selected = values.includes(o.value)))
-  fireEvent.change(el)
-}
+const group = (name: string) => within(screen.getByLabelText(name))
+const names = (name: string) => group(name).getAllByRole('button').map((b) => b.textContent)
+const pressed = (name: string) =>
+  group(name).getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent)
 
 describe('FilterBar', () => {
   it('has a labelled control for each filter plus a Clear button', () => {
@@ -31,45 +29,56 @@ describe('FilterBar', () => {
     expect(screen.getByRole('button', { name: 'Clear' })).toBeTruthy()
   })
 
-  it('offers the given teams and people as options', () => {
+  it('offers the given teams as chips and the people as options', () => {
     setup()
-    const opts = (label: string) => within(screen.getByLabelText(label)).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
-    expect(opts('Team')).toEqual(TEAMS)
-    expect(opts('Person')).toEqual(['', ...PEOPLE]) // first option = everyone
+    expect(names('Team').filter((n) => n !== 'All teams')).toEqual(TEAMS)
+    const people = within(screen.getByLabelText('Person')).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
+    expect(people).toEqual(['', ...PEOPLE]) // first option = everyone
   })
 
   it('offers fixed status, relevance and range options', () => {
     setup()
-    const opts = (label: string) => within(screen.getByLabelText(label)).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
-    expect(opts('Status')).toEqual(['open', 'behind', 'overdue', 'done'])
-    expect(opts('Relevance')).toEqual(['Team', 'Cross-team', 'Car-critical'])
-    expect(opts('Range')).toEqual(['', 'week', '2w', 'month', 'season'])
+    expect(names('Status')).toEqual(['Open', 'Past goal', 'Overdue', 'Done'])
+    expect(names('Relevance')).toEqual(['Team', 'Cross-team', 'Car-critical'])
+    const range = within(screen.getByLabelText('Range')).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
+    expect(range).toEqual(['', 'week', '2w', 'month', 'season'])
   })
 
   it('reflects the current filters in the controls', () => {
     setup({ teams: ['Aero', 'HR'], range: 'month', status: ['open'], relevance: ['Team'], person: 'Sixten', q: 'brake' })
-    const selected = (label: string) =>
-      Array.from((screen.getByLabelText(label) as HTMLSelectElement).selectedOptions).map((o) => o.value)
-    expect(selected('Team')).toEqual(['Aero', 'HR'])
-    expect(selected('Status')).toEqual(['open'])
-    expect(selected('Relevance')).toEqual(['Team'])
+    expect(pressed('Team')).toEqual(['Aero', 'HR'])
+    expect(pressed('Status')).toEqual(['Open'])
+    expect(pressed('Relevance')).toEqual(['Team'])
     expect((screen.getByLabelText('Range') as HTMLSelectElement).value).toBe('month')
     expect((screen.getByLabelText('Person') as HTMLSelectElement).value).toBe('Sixten')
     expect((screen.getByLabelText('Search') as HTMLInputElement).value).toBe('brake')
   })
 
-  it('selecting teams calls onChange with the new teams and all other filters intact', () => {
-    const { onChange } = setup({ q: 'x', person: 'Daniel' })
-    pick(screen.getByLabelText('Team'), ['Aero', 'HR'])
+  it('clicking team chips toggles them and keeps all other filters intact', () => {
+    const { onChange } = setup({ q: 'x', person: 'Daniel', teams: ['Aero'] })
+    fireEvent.click(group('Team').getByRole('button', { name: 'HR' }))
     expect(onChange).toHaveBeenLastCalledWith({ ...NONE, q: 'x', person: 'Daniel', teams: ['Aero', 'HR'] })
+    fireEvent.click(group('Team').getByRole('button', { name: 'Aero' }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...NONE, q: 'x', person: 'Daniel', teams: [] })
   })
 
-  it('selecting a status and a relevance updates those fields', () => {
-    const { onChange } = setup()
-    pick(screen.getByLabelText('Status'), ['open', 'overdue'])
+  it('"All teams" clears the team selection and is disabled when nothing is selected', () => {
+    const { onChange } = setup({ teams: ['Aero'] })
+    fireEvent.click(group('Team').getByRole('button', { name: 'All teams' }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...NONE, teams: [] })
+  })
+
+  it('"All teams" is disabled when no team is selected', () => {
+    setup()
+    expect((group('Team').getByRole('button', { name: 'All teams' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('status and relevance buttons toggle those fields', () => {
+    const { onChange } = setup({ status: ['open'] })
+    fireEvent.click(group('Status').getByRole('button', { name: 'Overdue' }))
     expect(onChange).toHaveBeenLastCalledWith({ ...NONE, status: ['open', 'overdue'] })
-    pick(screen.getByLabelText('Relevance'), ['Car-critical'])
-    expect(onChange).toHaveBeenLastCalledWith({ ...NONE, relevance: ['Car-critical'] })
+    fireEvent.click(group('Relevance').getByRole('button', { name: 'Car-critical' }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...NONE, status: ['open'], relevance: ['Car-critical'] })
   })
 
   it('choosing a range sets it; choosing the empty option clears it to undefined', () => {

@@ -16,13 +16,13 @@ export function DetailPanel({ milestone: m, today, onClose }: Props) {
     ['Source', `${m.source.tab} row ${m.source.row}`],
   ]
   return (
-    <aside style={{ position: 'fixed', right: 16, bottom: 16, background: '#fff', boxShadow: '0 4px 16px #0003', border: '1px solid #d1d5db', borderRadius: 6, padding: '0.5rem 1rem', maxWidth: 520 }}>
+    <aside className="detail">
       <h2>{m.title}</h2>
-      <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '0.25rem 1rem' }}>
+      <dl>
         {fields.map(([label, value]) => (
           <div key={label} style={{ display: 'contents' }}>
-            <dt style={{ fontWeight: 'bold' }}>{label}</dt>
-            <dd style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{value}</dd>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
           </div>
         ))}
       </dl>

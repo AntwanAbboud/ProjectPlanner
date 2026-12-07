@@ -11,17 +11,19 @@ type Props = {
 
 export function Upcoming({ milestones, today, weeks, selectedKey, onSelect }: Props) {
   const groups = upcomingByWeek(milestones, today, weeks)
-  if (groups.length === 0) return <p>Nothing upcoming in the next {weeks} weeks.</p>
+  if (groups.length === 0) return <p className="empty">Nothing upcoming in the next {weeks} weeks.</p>
   return (
     <div>
       {groups.map((g) => (
         <section key={g.weekStart}>
           <h3>{`Week of ${g.weekStart}`}</h3>
-          <ul style={{ listStyle: 'none', padding: 0 }}>
+          <ul className="list">
             {g.milestones.map((m) => (
               <li key={m.key}>
-                <button aria-pressed={m.key === selectedKey} onClick={() => onSelect(m)}>
-                  {`${m.deadline ?? m.goal} · ${m.team} · ${m.title}`}
+                <button className="row-btn" aria-pressed={m.key === selectedKey} onClick={() => onSelect(m)} aria-label={`${m.deadline ?? m.goal} · ${m.team} · ${m.title}`}>
+                  <span className="row-date">{m.deadline ?? m.goal}</span>
+                  <span className="row-team">{m.team}</span>
+                  <span>{m.title}</span>
                 </button>
               </li>
             ))}
