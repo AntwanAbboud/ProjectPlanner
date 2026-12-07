@@ -12,6 +12,9 @@ import { Conflicts } from './views/Conflicts'
 import { detectConflicts, type Conflict } from './domain/conflicts'
 import { applyFilters, peopleOf, teamsOf } from './domain/filters'
 import { summarize } from './domain/summary'
+import { diffMilestones, movedCount } from './domain/diff'
+import { loadBaseline } from './import/history'
+import { Changes } from './views/Changes'
 import { NavProvider, useNav } from './state/nav'
 import { SummaryStrip } from './views/SummaryStrip'
 import { TopBar } from './views/TopBar'
@@ -35,6 +38,7 @@ function Shell() {
   const [refreshing, setRefreshing] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const replaced = useRef(false)
+  const [baseline, setBaseline] = useState<SheetData | null>(null)
   const [selectedKey, setSelectedKey] = useState<string>()
   const [today] = useState(() => format(new Date(), 'yyyy-MM-dd'))
   const { view, filters, go } = useNav()
@@ -45,6 +49,7 @@ function Shell() {
     const keys = new Set(visible.map((m) => m.key))
     return allConflicts.filter((c) => c.keys.some((k) => keys.has(k)))
   }, [allConflicts, visible])
+  const changes = useMemo(() => (baseline && result ? diffMilestones(baseline.milestones, result.milestones) : null), [baseline, result])
   const conflictKeys = useMemo(() => new Set(conflicts.flatMap((c) => c.keys)), [conflicts])
   const selected = result?.milestones.find((m) => m.key === selectedKey)
 
@@ -52,6 +57,7 @@ function Shell() {
     void getJson<SheetData>('data/latest.json').then((data) => {
       // A late response must not overwrite something the user already imported or refreshed.
       if (data && !replaced.current) setResult(data)
+      if (data) void loadBaseline(BASE, data.fetchedAt).then(setBaseline)
       setLoaded(true)
     })
     void getJson<Sources>('sources.json').then((s) => setSources(s?.tabs ? s : undefined))
@@ -85,8 +91,9 @@ function Shell() {
     go('timeline', filters)
   }
 
-  function onPick(tile: 'due' | 'pastGoal' | 'overdue' | 'conflicts') {
+  function onPick(tile: 'due' | 'moved' | 'pastGoal' | 'overdue' | 'conflicts') {
     if (tile === 'due') go('upcoming', { ...filters, range: 'week' })
+    else if (tile === 'moved') go('changes', filters)
     else if (tile === 'pastGoal') go('timeline', { ...filters, status: ['behind'] })
     else if (tile === 'overdue') go('timeline', { ...filters, status: ['overdue'] })
     else go('conflicts', filters)
@@ -117,7 +124,7 @@ function Shell() {
         onFiles={onFiles}
       />
       {result?.fetchedAt && <p className="muted">Data as of {result.fetchedAt}</p>}
-      {result && <SummaryStrip summary={summarize(visible, conflicts.length, today)} onPick={onPick} />}
+      {result && <SummaryStrip summary={summarize(visible, conflicts.length, today, changes ? movedCount(changes) : null)} onPick={onPick} />}
       </div>
       {refreshError && (
         <p role="alert">
@@ -138,6 +145,15 @@ function Shell() {
             <section className="main">
               {view === 'timeline' ? (
                 <Timeline milestones={visible} today={today} selectedKey={selectedKey} conflictKeys={conflictKeys} onSelect={toggle} />
+              ) : view === 'changes' ? (
+                <Changes
+                  changes={changes}
+                  since={baseline?.fetchedAt.slice(0, 10)}
+                  onShow={(key) => {
+                    setSelectedKey(key)
+                    go('timeline', filters)
+                  }}
+                />
               ) : view === 'conflicts' ? (
                 <Conflicts conflicts={conflicts} milestones={result.milestones} onShow={showConflict} />
               ) : (

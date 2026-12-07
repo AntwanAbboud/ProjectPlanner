@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import App from './App'
 import type { Milestone } from './domain/types'
 import type { SheetData } from './import/sheetData'
+import { packSnapshot } from './import/snapshots'
 
 const HEADER = 'Milestone,Goal (dd/mm/yy),Deadline (dd/mm/yy),Responsible,Done?,Done date,Days left,Comment'
 const HINT = /No data yet/
@@ -439,6 +440,23 @@ describe('App', () => {
       const item = await screen.findByRole('button', { name: /Late brake/ })
       expect(item.getAttribute('aria-pressed')).toBe('true')
       expect(within(screen.getByRole('complementary')).getByRole('heading', { level: 2, name: /Late brake/ })).toBeTruthy()
+    })
+  })
+
+  describe('changes since the previous snapshot', () => {
+    const SNAP = `${BASE}data/snapshots/`
+    it('shows the moved count and lists the move in the Changes tab', async () => {
+      const prev: SheetData = { ...LATEST_DATA, fetchedAt: '2026-11-24T06:00:00.000Z', milestones: [ms('Aero', 'Stored milestone', '2026-09-20', '2026-09-30')] }
+      stubFetch({
+        [LATEST]: json(LATEST_DATA),
+        [`${SNAP}index.json`]: json(['2026-11-24.json.gz']),
+        [`${SNAP}2026-11-24.json.gz`]: () => new Response(new Uint8Array(packSnapshot(prev))),
+      })
+      render(<App />)
+      fireEvent.click(await screen.findByRole('button', { name: '1 moved since last import' }))
+      expect(await screen.findByText('Goal moved')).toBeTruthy()
+      expect(screen.getByText(/\+6 d/)).toBeTruthy()
+      expect(window.location.hash).toBe('#view=changes')
     })
   })
 

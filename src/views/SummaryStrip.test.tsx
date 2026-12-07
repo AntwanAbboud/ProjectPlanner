@@ -37,7 +37,15 @@ describe('SummaryStrip', () => {
     const moved = screen.getByRole('button', { name: /moved since last import/ }) as HTMLButtonElement
     expect(moved.disabled).toBe(true)
     expect(moved.textContent).toContain('–')
-    expect(moved.getAttribute('title')).toBe('Available after the next import')
+    expect(moved.getAttribute('title')).toBe('Available once there is an earlier snapshot')
+  })
+
+  it('the moved tile shows the count and opens the changes view once a baseline exists', () => {
+    const onPick = setup({ ...SUMMARY, moved: 5 })
+    const moved = screen.getByRole('button', { name: '5 moved since last import' }) as HTMLButtonElement
+    expect(moved.disabled).toBe(false)
+    fireEvent.click(moved)
+    expect(onPick).toHaveBeenCalledWith('moved')
   })
 
   it('the other tiles are enabled', () => {
