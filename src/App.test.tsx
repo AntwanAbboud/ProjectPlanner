@@ -199,6 +199,28 @@ describe('App', () => {
       expect(fetchMock).toHaveBeenCalledWith('https://x/aero', expect.anything())
     })
 
+    it('rapid Refresh clicks start one fetch at a time and disable the button meanwhile', async () => {
+      let release!: () => void
+      const gate = new Promise<void>((r) => (release = r))
+      stubFetch({
+        [LATEST]: json(LATEST_DATA),
+        [SOURCES]: json({ tabs: { Aero: 'https://x/aero' } }),
+        'https://x/aero': async () => {
+          await gate
+          return new Response(AERO_CSV, { status: 200 })
+        },
+      })
+      render(<App />)
+      await screen.findByRole('button', { name: /Stored milestone/ })
+      const btn = await screen.findByRole('button', { name: 'Refresh from sheet' })
+      for (let i = 0; i < 5; i++) fireEvent.click(btn)
+      expect((await screen.findByRole('button', { name: 'Refreshing…' }) as HTMLButtonElement).disabled).toBe(true)
+      release()
+      expect(await screen.findByRole('button', { name: /Live milestone/ })).toBeTruthy()
+      expect(fetchMock.mock.calls.filter(([u]) => u === 'https://x/aero')).toHaveLength(1)
+      expect((screen.getByRole('button', { name: 'Refresh from sheet' }) as HTMLButtonElement).disabled).toBe(false)
+    })
+
     it('Refresh failure shows an alert with an Actions link and keeps the old data', async () => {
       stubFetch({
         [LATEST]: json(LATEST_DATA),

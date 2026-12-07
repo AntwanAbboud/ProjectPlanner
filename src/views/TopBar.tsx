@@ -9,6 +9,7 @@ type Props = {
   hasData: boolean
   now?: Date
   canRefresh: boolean
+  refreshing?: boolean
   onView: (v: View) => void
   onRefresh: () => void
   onFiles: (e: ChangeEvent<HTMLInputElement>) => void
@@ -16,7 +17,7 @@ type Props = {
 
 const DAY = 24 * 60 * 60 * 1000
 
-export function TopBar({ view, conflictCount, fetchedAt, hasData, now = new Date(), canRefresh, onView, onRefresh, onFiles }: Props) {
+export function TopBar({ view, conflictCount, fetchedAt, hasData, now = new Date(), canRefresh, refreshing, onView, onRefresh, onFiles }: Props) {
   const tabs: [View, string][] = [['timeline', 'Timeline'], ['upcoming', 'Upcoming'], ['conflicts', `Conflicts (${conflictCount})`]]
   const fetched = fetchedAt ? parseISO(fetchedAt) : undefined
   return (
@@ -36,7 +37,7 @@ export function TopBar({ view, conflictCount, fetchedAt, hasData, now = new Date
       ) : (
         hasData && <span className="freshness">Imported from files</span>
       )}
-      {canRefresh && <button type="button" onClick={onRefresh}>Refresh from sheet</button>}
+      {canRefresh && <button type="button" disabled={refreshing} onClick={onRefresh}>{refreshing ? 'Refreshing…' : 'Refresh from sheet'}</button>}
       <label className="btn">
         Import CSV files <input className="visually-hidden" type="file" multiple accept=".csv" onChange={onFiles} />
       </label>

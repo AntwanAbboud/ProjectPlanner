@@ -32,6 +32,7 @@ function Shell() {
   const [result, setResult] = useState<(ImportResult & { fetchedAt?: string }) | null>(null)
   const [sources, setSources] = useState<Sources>()
   const [refreshError, setRefreshError] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const replaced = useRef(false)
   const [selectedKey, setSelectedKey] = useState<string>()
@@ -53,13 +54,18 @@ function Shell() {
   }, [])
 
   async function onRefresh() {
-    if (!sources) return
+    if (!sources || refreshing) return
+    setRefreshing(true)
     setRefreshError(false)
-    const data = await fetchSheet(sources)
-    if (allFailed(sources, data)) return setRefreshError(true)
-    replaced.current = true
-    setSelectedKey(undefined)
-    setResult(data)
+    try {
+      const data = await fetchSheet(sources)
+      if (allFailed(sources, data)) return setRefreshError(true)
+      replaced.current = true
+      setSelectedKey(undefined)
+      setResult(data)
+    } finally {
+      setRefreshing(false)
+    }
   }
 
   async function onFiles(e: ChangeEvent<HTMLInputElement>) {
@@ -101,6 +107,7 @@ function Shell() {
         hasData={!!result}
         canRefresh={!!sources && Object.keys(sources.tabs).length > 0}
         onView={(v) => go(v, filters)}
+        refreshing={refreshing}
         onRefresh={onRefresh}
         onFiles={onFiles}
       />
