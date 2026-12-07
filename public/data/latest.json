@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-07T13:41:47.671Z",
+  "fetchedAt": "2026-12-07T13:46:15.137Z",
   "milestones": [
     {
       "key": "organisation:conceptual design finished",
@@ -8514,7 +8514,7 @@
     {
       "tab": "HR",
       "row": 5,
-      "message": "Unreadable deadline \"01/05/1026\" (invalid date or implausible year)"
+      "message": "Unreadable deadline \"01/05/1026\" (invalid date, or outside 2026–2027)"
     }
   ]
 }

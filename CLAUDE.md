@@ -38,6 +38,7 @@ teams' milestones conflict. Full requirements: @SPEC.md · Roadmap: @docs/PLAN.m
 - One canonical `Milestone` type in `src/domain/types.ts`; every importer maps to it.
 - Dates are date-only: store as `YYYY-MM-DD` strings or local-midnight Dates, never
   `new Date("2026-09-30")` (parses as UTC). Sheet dates are dd/mm/yyyy, sometimes d/m/yyyy.
+- Scope: only dates in 2026 and 2027 are valid. Any other year is a sheet typo: warn and ignore the date (`MIN_YEAR`/`MAX_YEAR` in `src/import/parseTab.ts`).
 - Parsing never throws on a bad row: collect it in an `ImportWarning[]` shown to the user.
 - Treat all imported text as untrusted: render as text, never as HTML.
 

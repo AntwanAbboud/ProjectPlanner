@@ -22,9 +22,9 @@ const RELEVANCE: readonly string[] = ['Team', 'Cross-team', 'Car-critical'] sati
 const DATE_RE = /^(\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}))(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/
 
 /** Cell values that mean "no date", not a typo. */
-/** Years outside this window are sheet typos (e.g. 1026); they would stretch the timeline for centuries. */
-const MIN_YEAR = 2000
-const MAX_YEAR = 2099
+/** Scope: the planner only covers 2026 and 2027. Other years are sheet typos (e.g. 1026) and are ignored with a warning. */
+const MIN_YEAR = 2026
+const MAX_YEAR = 2027
 const DATE_LIKE = /^\d{1,2}\/\d{1,2}\/\d{2,4}/
 const NO_DATE = new Set(['-', '–', 'n/a'])
 
@@ -83,7 +83,7 @@ export function parseTab(csvText: string, tabName: string): ImportResult {
       const cell = get(f)
       if (!cell || NO_DATE.has(cell.toLowerCase())) return undefined
       const iso = toIsoDate(cell)
-      if (iso === null) warn(row, `Unreadable ${label} "${cell}"${DATE_LIKE.test(cell) ? ' (invalid date or implausible year)' : ''}`)
+      if (iso === null) warn(row, `Unreadable ${label} "${cell}"${DATE_LIKE.test(cell) ? ' (invalid date, or outside 2026–2027)' : ''}`)
       return iso ?? undefined
     }
 
