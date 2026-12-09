@@ -393,6 +393,17 @@ describe('Timeline past work', () => {
   })
 })
 
+describe('Timeline month header', () => {
+  it('does not draw a month label that would run into the next one', () => {
+    // Range starts 30 Aug, so August is only 2 days wide.
+    renderTimeline([ms({ title: 'A', goal: '2026-09-06' }), ms({ title: 'B', goal: '2026-11-20' })])
+    const header = scroller().querySelector('.tl-header')!.textContent!
+    expect(header).not.toContain('Aug 2026')
+    expect(header).toMatch(/^Aug Sep 2026|^AugSep 2026/)
+    expect(header).toContain('Sep 2026')
+  })
+})
+
 describe('Timeline axis cost', () => {
   it('draws a handful of nodes for the weekend/week grid however long the range is', () => {
     renderTimeline([ms({ title: 'Early', goal: '2022-01-10' }), ms({ title: 'Late', goal: '2027-06-10' })])

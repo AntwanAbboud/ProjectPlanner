@@ -30,6 +30,7 @@ const HEAD_ROW = 18
 const ALL_TEAMS = 'All teams'
 const DRAG_THRESHOLD = 4
 const KEY_ZOOM = 1.25
+const MONTH_CHAR_W = 7 // header month font is ~11px bold
 
 type Props = {
   milestones: Milestone[]
@@ -90,6 +91,14 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelec
   }
   const pin = stack(pinned)
   const body = stack(lanes)
+  // A month label must fit before the next month starts: full text, else the 3-letter name, else none.
+  const months = monthCells(range)
+  const monthLabels = months.flatMap((c, i) => {
+    const sx = Math.max(x(c.date) - ppd / 2, 0) + 4
+    const room = (i + 1 < months.length ? x(months[i + 1].date) - ppd / 2 : Infinity) - sx - 4
+    const text = room >= c.label.length * MONTH_CHAR_W ? c.label : room >= 3 * MONTH_CHAR_W ? c.label.slice(0, 3) : ''
+    return text ? [{ date: c.date, sx, text }] : []
+  })
   const width = Math.ceil(Math.max(x(range.end) + ppd, ...pin.laid.map(itemRight), ...body.laid.map(itemRight)) + 8)
 
   // Latest values for the native listeners and layout effects below.
@@ -255,8 +264,8 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelec
             <div className="tl-row">
               <div className="tl-label-col" style={{ height: 2 * HEAD_ROW }} />
               <svg width={width} height={2 * HEAD_ROW} className="tl-svg tl-header">
-                {monthCells(range).map((c) => (
-                  <text key={c.date} x={Math.max(x(c.date) - ppd / 2, 0) + 4} y={HEAD_ROW - 5} className="tl-month">{c.label}</text>
+                {monthLabels.map((m) => (
+                  <text key={m.date} x={m.sx} y={HEAD_ROW - 5} className="tl-month">{m.text}</text>
                 ))}
                 {weekCells(range).map((c) => (
                   <text key={c.date} x={x(c.date) - ppd / 2 + 3} y={2 * HEAD_ROW - 5} className="tl-week">{c.week}</text>
