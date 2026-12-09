@@ -54,6 +54,7 @@ const pressed = () =>
   ['2 weeks', 'Month', 'Quarter', 'Season'].filter(
     (z) => screen.getByRole('button', { name: z }).getAttribute('aria-pressed') === 'true',
   )
+const showPast = () => fireEvent.click(screen.getByLabelText('Show past'))
 const zoom = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
 describe('Timeline structure', () => {
@@ -112,6 +113,7 @@ describe('Timeline items', () => {
       ms({ title: 'Late one', goal: '2026-09-20', deadline: '2026-09-25' }),
       ms({ title: 'Open one', goal: '2026-10-20', deadline: '2026-11-20' }),
     ])
+    showPast()
     expect(item('Done one').getAttribute('data-status')).toBe('done')
     expect(item('Late one').getAttribute('data-status')).toBe('overdue')
     expect(item('Open one').getAttribute('data-status')).toBe('open')
@@ -139,6 +141,7 @@ describe('Timeline items', () => {
       ms({ title: 'Late one', goal: '2026-09-05', deadline: '2026-09-20' }),
       ms({ title: 'Open one', goal: '2026-10-20' }),
     ])
+    showPast()
     expect(item('Done one').textContent).toContain('✓')
     expect(item('Done one').textContent).not.toContain('!')
     expect(item('Late one').textContent).toContain('!')
@@ -371,6 +374,25 @@ describe('Timeline waterfall', () => {
   })
 })
 
+describe('Timeline past work', () => {
+  const data = () => [
+    ms({ title: 'Old done', goal: '2026-09-01', deadline: '2026-09-10', done: true }),
+    ms({ title: 'Overdue', goal: '2026-09-01', deadline: '2026-09-10' }),
+    ms({ title: 'Future done', goal: '2026-11-01', done: true }),
+  ]
+  it('hides done milestones that ended before today, but keeps overdue and future ones', () => {
+    renderTimeline(data())
+    expect(queryItem('Old done')).toBeNull()
+    expect(queryItem('Overdue')).toBeTruthy()
+    expect(queryItem('Future done')).toBeTruthy()
+  })
+  it('shows them again with "Show past"', () => {
+    renderTimeline(data())
+    showPast()
+    expect(queryItem('Old done')).toBeTruthy()
+  })
+})
+
 describe('Timeline axis cost', () => {
   it('draws a handful of nodes for the weekend/week grid however long the range is', () => {
     renderTimeline([ms({ title: 'Early', goal: '2022-01-10' }), ms({ title: 'Late', goal: '2027-06-10' })])
@@ -387,6 +409,7 @@ describe('Timeline status colours', () => {
       ms({ title: 'Y', goal: '2026-09-01', deadline: '2026-11-01' }),
       ms({ title: 'G', goal: '2026-11-01', deadline: '2026-12-01' }),
     ])
+    showPast()
     expect(item('Y').getAttribute('data-status')).toBe('behind')
     expect(fillOf('D')).toBe('var(--green)')
     expect(fillOf('R')).toBe('var(--red)')

@@ -42,6 +42,7 @@ type Props = {
 export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelect }: Props) {
   const [ppd, setPpd] = useState(PX_PER_DAY.month)
   const [showDeadlines, setShowDeadlines] = useState(false)
+  const [showPast, setShowPast] = useState(false)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set([ALL_TEAMS]))
   const scroller = useRef<HTMLDivElement>(null)
 
@@ -52,7 +53,9 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelec
 
   const dated = milestones.filter((m) => milestoneSpan(m))
   const undated = milestones.length - dated.length
-  const { shared, rest } = mergeShared(dated)
+  // Finished work in the past is the bulk of the data and buries what is open; hide it unless asked.
+  const isOldDone = (m: Milestone) => m.done && (m.deadline ?? m.goal ?? today) < today
+  const { shared, rest } = mergeShared(showPast ? dated : dated.filter((m) => !isOldDone(m)))
 
   const detail = (m: Milestone) =>
     [m.title, m.team, [m.goal, m.deadline].filter(Boolean).map((d) => formatDate(d!)).join(' → '), m.responsible.join(', '), milestoneStatus(m, today)]
@@ -220,6 +223,10 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelec
         <label>
           <input type="checkbox" checked={showDeadlines} onChange={(e) => setShowDeadlines(e.target.checked)} />
           Show hard deadlines
+        </label>
+        <label>
+          <input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} />
+          Show past
         </label>
         <span className="tl-legend" aria-label="Colour legend">
           <span className="tl-swatch" style={{ background: 'var(--green)' }} />Done
