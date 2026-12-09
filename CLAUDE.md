@@ -15,7 +15,7 @@ teams' milestones conflict. Full requirements: @SPEC.md · Roadmap: @docs/PLAN.m
 
 ## Reference
 - In `beta_concept/` there is a concept created as an artifact with claude cowork. It works well but lacks a critical concept:
-  - Missing updates from the google sheets document, is currently a freeze from one export. Want: Update weekly, every sunday evening.
+  - Missing updates from the google sheets document, is currently a freeze from one export. Want: Update daily at 22:00 (Stockholm).
 
 ## Stack
 - Vite + React + TypeScript (strict). No backend in v1; static deploy (Pages).

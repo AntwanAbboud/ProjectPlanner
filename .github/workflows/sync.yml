@@ -2,7 +2,10 @@ name: Sync sheet
 
 on:
   schedule:
-    - cron: '0 19 * * 0' # Sundays 19:00 UTC = 20:00/21:00 Stockholm
+    # Daily at 22:00 Stockholm. Cron is UTC-only, so fire at both 20:00 and 21:00 UTC and let
+    # the "Check local time" step skip the one that is not 22:00 in Europe/Stockholm (DST).
+    - cron: '0 20 * * *'
+    - cron: '0 21 * * *'
   workflow_dispatch:
 
 permissions:
@@ -17,14 +20,27 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
+      - name: Check local time
+        id: time
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=Europe/Stockholm date +%H)" != "22" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.time.outputs.run == 'true'
       - uses: actions/setup-node@v4
+        if: steps.time.outputs.run == 'true'
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+        if: steps.time.outputs.run == 'true'
       - run: npm run fetch-sheet
+        if: steps.time.outputs.run == 'true'
       - name: Commit changes
+        if: steps.time.outputs.run == 'true'
         id: commit
         run: |
           if [ -d public/data ]; then git add public/data; fi

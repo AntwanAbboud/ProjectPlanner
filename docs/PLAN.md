@@ -1,13 +1,13 @@
 # Milestone Planner – Project Plan (ER27)
 
 ## Context
-LiU Formula Student teams keep their milestones in the Google Sheet "Milestones ER27", with one tab per team. There is no cross-team overview. This project builds a small static web app on GitHub Pages that stays connected to that sheet. A weekly GitHub Action (Sunday evening) snapshots the sheet, and a Refresh button reads the live sheet. Teammates open one shared link. The sheet stays the single source of truth. Editing from the site comes later and writes directly to the sheet, never to a copy.
+LiU Formula Student teams keep their milestones in the Google Sheet "Milestones ER27", with one tab per team. There is no cross-team overview. This project builds a small static web app on GitHub Pages that stays connected to that sheet. A daily GitHub Action (22:00 Stockholm) snapshots the sheet, and a Refresh button reads the live sheet. Teammates open one shared link. The sheet stays the single source of truth. Editing from the site comes later and writes directly to the sheet, never to a copy.
 
 Requirements: `SPEC.md` (repo root). Conventions: `CLAUDE.md`.
 
 ## Decisions (from Q&A)
 - **Reading the sheet:** use "Publish to web" CSV links, one per tab, stored in `public/sources.json` (committed). No Google Cloud setup in v1.
-- **Weekly GitHub Action (Sunday evening):** fetches every tab and writes `public/data/latest.json` plus a gzipped `public/data/snapshots/YYYY-MM-DD.json.gz` and a `snapshots/index.json` listing them. It commits and redeploys. Snapshots are shared by everyone, which replaces the spec's per-browser localStorage snapshots.
+- **Daily GitHub Action (22:00 Stockholm):** fetches every tab and writes `public/data/latest.json` plus a gzipped `public/data/snapshots/YYYY-MM-DD.json.gz` and a `snapshots/index.json` listing them. It commits and redeploys. Snapshots are shared by everyone, which replaces the spec's per-browser localStorage snapshots.
 - **Live refresh:** the app loads `latest.json` on open. A "Refresh from sheet" button fetches the published CSVs in the browser. Nothing polls; fetches happen only on page load and on click.
 - **Visibility:** public repo and public Pages site are OK.
 - **v1 views:** Timeline, Upcoming, Conflicts. Changes and editing come later.
@@ -34,7 +34,7 @@ Custom SVG with one swimlane per team, week/month/season zoom and a today line. 
 ### M3 – Sheet connection + deploy (first live version)
 - `public/sources.json`: tab name → published CSV URL.
 - `scripts/fetch-sheet.ts`: runs in Node, reuses `src/import`, and writes `latest.json` plus a dated gzipped snapshot and index.
-- `.github/workflows/sync.yml`: runs weekly on cron (Sundays 19:00 UTC) and supports `workflow_dispatch`. It fetches the sheet, commits if anything changed, then builds and deploys to Pages (Vite `base` set to the repo name).
+- `.github/workflows/sync.yml`: runs daily at 22:00 Stockholm (cron at 20:00 and 21:00 UTC, with a step that skips the run that is not 22:00 local, for DST) and supports `workflow_dispatch`. It fetches the sheet, commits if anything changed, then builds and deploys to Pages (Vite `base` set to the repo name).
 - In the app: load `latest.json`, show "Data as of <timestamp>", and add a Refresh button that fetches live (check that CORS works for the published CSVs; if not, fall back to triggering the Action).
 - Share the link with the team leads.
 
@@ -62,7 +62,7 @@ Split so each step can be reviewed:
 - Open the Pages URL in a fresh browser, check that the timeline renders, Refresh works and a filtered URL hash reproduces the same view.
 
 ## Status (2026-12-07)
-Done and live: M0–M6 (Changes view; shows real changes after the second weekly snapshot), UI1–UI3 restyle, four-colour status, waterfall timeline, weekly Sunday sync with gzipped snapshots (`public/data/snapshots/`), dates limited to 2026–2027 (`MIN_YEAR`/`MAX_YEAR` in `src/import/parseTab.ts`). Source is a COPY of the sheet (`public/sources.json`, regenerate with `npm run sources -- <pubhtml-url>`; swap to the real sheet once verified).
+Done and live: M0–M6 (Changes view), UI1–UI3 restyle, four-colour status, waterfall timeline, daily 22:00 sync with gzipped snapshots (`public/data/snapshots/`), dates limited to 2026–2027 (`MIN_YEAR`/`MAX_YEAR` in `src/import/parseTab.ts`). Source is the real "Milestones ER27" sheet (`public/sources.json`, regenerate with `npm run sources -- <pubhtml-url>`).
 
 ## Timeline polish (issue #11: items 1, 3, 4, 5 done; 2 and 6 left open)
 Found while reviewing the live site with real data (508 milestones). Do as one small milestone: GitHub issue → tests → implementation → commit `Closes #N`.

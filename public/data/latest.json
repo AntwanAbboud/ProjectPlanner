@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-07T13:46:15.137Z",
+  "fetchedAt": "2026-12-09T12:52:50.872Z",
   "milestones": [
     {
       "key": "organisation:conceptual design finished",
@@ -990,9 +990,9 @@
       }
     },
     {
-      "key": "aero:files sent to diab",
+      "key": "aero:files sent to addyx",
       "team": "Aero",
-      "title": "Files sent to DIAB",
+      "title": "Files sent to ADDYX",
       "goal": "2026-11-25",
       "deadline": "2026-12-01",
       "responsible": [
@@ -1006,9 +1006,9 @@
       }
     },
     {
-      "key": "aero:stp sent to diab",
+      "key": "aero:sent to diab",
       "team": "Aero",
-      "title": "STP sent to diab",
+      "title": "Sent to diab",
       "goal": "2026-11-25",
       "deadline": "2026-12-01",
       "responsible": [
@@ -3940,7 +3940,8 @@
       "responsible": [
         "Mgmt"
       ],
-      "done": false,
+      "done": true,
+      "doneDate": "2026-12-08",
       "comment": "BTMU, Segment interface boards (connector to cell taps)",
       "dependsOn": [],
       "source": {
@@ -3991,7 +3992,8 @@
       "responsible": [
         "All PCB Designers"
       ],
-      "done": false,
+      "done": true,
+      "doneDate": "2026-12-07",
       "dependsOn": [],
       "source": {
         "tab": "Electronics",
@@ -4021,11 +4023,12 @@
       "team": "Electronics",
       "title": "All V1 PCBs ordererd",
       "goal": "2026-12-09",
-      "deadline": "2026-12-14",
+      "deadline": "2026-12-16",
       "responsible": [
         "Anton"
       ],
       "done": false,
+      "comment": "Boards need to arrive during/after January exams.",
       "dependsOn": [],
       "source": {
         "tab": "Electronics",
@@ -5115,7 +5118,8 @@
       "responsible": [
         "E-Pack"
       ],
-      "done": false,
+      "done": true,
+      "doneDate": "2026-12-09",
       "comment": "Up to aero where they want these",
       "dependsOn": [],
       "source": {
@@ -5301,7 +5305,7 @@
       "team": "Packaging",
       "title": "Critical parts ordered",
       "goal": "2026-11-25",
-      "deadline": "2026-12-01",
+      "deadline": "2026-12-09",
       "responsible": [
         "Melvin"
       ],
@@ -5321,7 +5325,8 @@
       "responsible": [
         "Choose System"
       ],
-      "done": false,
+      "done": true,
+      "doneDate": "2026-12-07",
       "dependsOn": [],
       "source": {
         "tab": "Packaging",
@@ -5350,7 +5355,7 @@
       "team": "Packaging",
       "title": "Button layout complete (SP, DB)",
       "goal": "2026-11-25",
-      "deadline": "2026-12-05",
+      "deadline": "2026-12-09",
       "responsible": [
         "E-Pack"
       ],
@@ -5387,7 +5392,8 @@
       "responsible": [
         "Viktor"
       ],
-      "done": false,
+      "done": true,
+      "doneDate": "2026-12-07",
       "dependsOn": [],
       "source": {
         "tab": "Packaging",
@@ -5399,7 +5405,7 @@
       "team": "Packaging",
       "title": "E-pack mounts completed",
       "goal": "2026-11-25",
-      "deadline": "2026-12-06",
+      "deadline": "2026-12-20",
       "responsible": [
         "E-Pack"
       ],
@@ -5419,7 +5425,8 @@
       "responsible": [
         "Cooling"
       ],
-      "done": false,
+      "done": true,
+      "doneDate": "2026-12-07",
       "comment": "If redesign is necessairy",
       "dependsOn": [],
       "source": {
@@ -5437,6 +5444,7 @@
         "TSAC"
       ],
       "done": false,
+      "comment": "Everything hangs on 2 or 3p",
       "dependsOn": [],
       "source": {
         "tab": "Packaging",
@@ -5707,8 +5715,8 @@
       "key": "packaging:custom boxes designed",
       "team": "Packaging",
       "title": "Custom boxes designed",
-      "goal": "2026-11-25",
-      "deadline": "2026-11-30",
+      "goal": "2027-02-09",
+      "deadline": "2027-02-09",
       "responsible": [
         "E-Pack"
       ],
@@ -6019,6 +6027,7 @@
       "team": "HR",
       "title": "Recruitment Feedback (Autumn)",
       "goal": "2026-10-05",
+      "deadline": "2026-05-01",
       "responsible": [
         "HR"
       ],
@@ -7322,7 +7331,9 @@
       "responsible": [
         "Hugo"
       ],
-      "done": false,
+      "done": true,
+      "doneDate": "2026-12-08",
+      "comment": "Spons!",
       "dependsOn": [],
       "source": {
         "tab": "Production",
@@ -8448,11 +8459,6 @@
     },
     {
       "tab": "Electronics",
-      "row": 119,
-      "message": "Row has content but no milestone title; skipped"
-    },
-    {
-      "tab": "Electronics",
       "row": 139,
       "message": "Duplicate key \"electronics:exam period\"; using \"electronics:exam period#2\""
     },
@@ -8510,11 +8516,6 @@
       "tab": "Packaging",
       "row": 90,
       "message": "Row has content but no milestone title; skipped"
-    },
-    {
-      "tab": "HR",
-      "row": 5,
-      "message": "Unreadable deadline \"01/05/1026\" (invalid date, or outside 2026–2027)"
     }
   ]
 }
