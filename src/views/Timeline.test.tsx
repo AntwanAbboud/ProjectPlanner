@@ -54,7 +54,7 @@ const pressed = () =>
   ['2 weeks', 'Month', 'Quarter', 'Season'].filter(
     (z) => screen.getByRole('button', { name: z }).getAttribute('aria-pressed') === 'true',
   )
-const showPast = () => fireEvent.click(screen.getByLabelText('Show past'))
+const showPast = () => fireEvent.click(screen.getByLabelText(/^Show past/))
 const zoom = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
 describe('Timeline structure', () => {
@@ -385,6 +385,14 @@ describe('Timeline past work', () => {
     expect(queryItem('Old done')).toBeNull()
     expect(queryItem('Overdue')).toBeTruthy()
     expect(queryItem('Future done')).toBeTruthy()
+  })
+  it('says how many done milestones are hidden', () => {
+    renderTimeline(data())
+    expect(screen.getByLabelText('Show past (1 done hidden)')).toBeTruthy()
+  })
+  it('does not hide past done milestones when the status filter asks for done', () => {
+    render(<Timeline milestones={data()} today={TODAY} showDone onSelect={vi.fn()} />)
+    expect(queryItem('Old done')).toBeTruthy()
   })
   it('shows them again with "Show past"', () => {
     renderTimeline(data())

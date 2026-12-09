@@ -37,10 +37,12 @@ type Props = {
   today: string
   selectedKey?: string
   conflictKeys?: Set<string>
+  /** The status filter asks for done items, so past ones must not be hidden. */
+  showDone?: boolean
   onSelect: (m: Milestone) => void
 }
 
-export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelect }: Props) {
+export function Timeline({ milestones, today, selectedKey, conflictKeys, showDone, onSelect }: Props) {
   const [ppd, setPpd] = useState(PX_PER_DAY.month)
   const [showDeadlines, setShowDeadlines] = useState(false)
   const [showPast, setShowPast] = useState(false)
@@ -56,7 +58,8 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelec
   const undated = milestones.length - dated.length
   // Finished work in the past is the bulk of the data and buries what is open; hide it unless asked.
   const isOldDone = (m: Milestone) => m.done && (m.deadline ?? m.goal ?? today) < today
-  const { shared, rest } = mergeShared(showPast ? dated : dated.filter((m) => !isOldDone(m)))
+  const hidden = showPast || showDone ? 0 : dated.filter(isOldDone).length
+  const { shared, rest } = mergeShared(hidden ? dated.filter((m) => !isOldDone(m)) : dated)
 
   const detail = (m: Milestone) =>
     [m.title, m.team, [m.goal, m.deadline].filter(Boolean).map((d) => formatDate(d!)).join(' → '), m.responsible.join(', '), milestoneStatus(m, today)]
@@ -234,8 +237,8 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, onSelec
           Show hard deadlines
         </label>
         <label>
-          <input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} />
-          Show past
+          <input type="checkbox" checked={showPast || !!showDone} disabled={!!showDone} onChange={(e) => setShowPast(e.target.checked)} />
+          {hidden ? `Show past (${hidden} done hidden)` : 'Show past'}
         </label>
         <span className="tl-legend" aria-label="Colour legend">
           <span className="tl-swatch" style={{ background: 'var(--green)' }} />Done

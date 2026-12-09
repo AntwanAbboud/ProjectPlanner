@@ -144,7 +144,7 @@ function Shell() {
             </div>
             <section className="main">
               {view === 'timeline' ? (
-                <Timeline milestones={visible} today={today} selectedKey={selectedKey} conflictKeys={conflictKeys} onSelect={toggle} />
+                <Timeline milestones={visible} today={today} selectedKey={selectedKey} conflictKeys={conflictKeys} showDone={filters.status.includes('done')} onSelect={toggle} />
               ) : view === 'changes' ? (
                 <Changes
                   changes={changes}
