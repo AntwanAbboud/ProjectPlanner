@@ -171,3 +171,21 @@ button:focus-visible, .btn:focus-within, select:focus-visible, input:focus-visib
 .tl-glyph-text { fill: #fff; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .tl-deadline { fill: var(--bg); stroke-width: 2; }
 .tl-ring { fill: none; stroke: var(--red); stroke-width: 2; }
+
+/* Timeline find box */
+.tl-search { position: relative; }
+.tl-search input { width: 14rem; }
+.tl-search-results { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: 28rem; max-width: 80vw; margin: 0; padding: 0.25rem; list-style: none; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.15); }
+.tl-search-results li { padding: 0.15rem 0.4rem; font-size: 0.85rem; }
+.tl-search-results button { display: flex; gap: 0.6rem; align-items: baseline; width: 100%; min-height: 0; border: 0; padding: 0.3rem 0.4rem; text-align: left; }
+.tl-search-results button:hover { background: var(--soft); }
+.tl-search-results .row-team { min-width: 5.5rem; }
+
+/* All milestones table */
+.all-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.all-table th { text-align: left; color: var(--mut); font-weight: 600; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); }
+.all-table td { padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.all-table td:nth-child(3), .all-table td:nth-child(4) { white-space: nowrap; }
+.all-table tr[data-status='done'] td { color: var(--mut); }
+.all-table tr[data-status='overdue'] td:last-child { color: var(--red); font-weight: 600; }
+.all-table tr[aria-selected='true'] { background: var(--mint); color: #0d0d0d; }

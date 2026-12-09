@@ -2,7 +2,7 @@ import { addDays, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOf
 import type { Milestone, Relevance } from './types'
 import { milestoneSpan, milestoneStatus, type Status } from './timeline'
 
-export type View = 'timeline' | 'upcoming' | 'conflicts' | 'changes'
+export type View = 'timeline' | 'all' | 'upcoming' | 'conflicts' | 'changes'
 export type Range = 'week' | '2w' | 'month' | 'season'
 export type Filters = {
   teams: string[]
@@ -13,7 +13,7 @@ export type Filters = {
   q: string
 }
 
-const VIEWS: View[] = ['timeline', 'upcoming', 'conflicts', 'changes']
+const VIEWS: View[] = ['timeline', 'all', 'upcoming', 'conflicts', 'changes']
 const RANGES: Range[] = ['week', '2w', 'month', 'season']
 const STATUSES: Status[] = ['open', 'behind', 'overdue', 'done']
 const RELEVANCES: Relevance[] = ['Team', 'Cross-team', 'Car-critical']
@@ -82,16 +82,21 @@ function rangeBounds(range: Range, today: string): { start: string; end: string 
   return { start: `${year}-09-01`, end: `${year + 1}-08-31` }
 }
 
+/** Case-insensitive match on title, team and comment (people have their own filter). An empty query matches everything. */
+export function matchesQuery(m: Milestone, query: string): boolean {
+  const q = query.trim().toLowerCase()
+  return !q || [m.title, m.team, m.comment ?? ''].some((s) => s.toLowerCase().includes(q))
+}
+
 export function applyFilters(ms: Milestone[], f: Filters, today: string): Milestone[] {
   const bounds = f.range && rangeBounds(f.range, today)
   const person = f.person.toLowerCase()
-  const q = f.q.trim().toLowerCase()
   return ms.filter((m) => {
     if (f.teams.length && !f.teams.includes(m.team)) return false
     if (f.relevance.length && !(m.relevance && f.relevance.includes(m.relevance))) return false
     if (f.status.length && !f.status.includes(milestoneStatus(m, today))) return false
     if (person && !m.responsible.some((r) => r.toLowerCase() === person)) return false
-    if (q && ![m.title, m.comment ?? '', m.team].some((s) => s.toLowerCase().includes(q))) return false
+    if (!matchesQuery(m, f.q)) return false
     if (bounds) {
       const span = milestoneSpan(m)
       if (!span || span.end < bounds.start || span.start > bounds.end) return false

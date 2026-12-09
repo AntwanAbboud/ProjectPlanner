@@ -18,7 +18,7 @@ type Props = {
 const STALE_AFTER = 8 * 24 * 60 * 60 * 1000 // weekly sync + a day of slack
 
 export function TopBar({ view, conflictCount, fetchedAt, hasData, now = new Date(), canRefresh, refreshing, onView, onRefresh, onFiles }: Props) {
-  const tabs: [View, string][] = [['timeline', 'Timeline'], ['upcoming', 'Upcoming'], ['conflicts', `Conflicts (${conflictCount})`], ['changes', 'Changes']]
+  const tabs: [View, string][] = [['timeline', 'Timeline'], ['all', 'All milestones'], ['upcoming', 'Upcoming'], ['conflicts', `Conflicts (${conflictCount})`], ['changes', 'Changes']]
   const fetched = fetchedAt ? parseISO(fetchedAt) : undefined
   return (
     <header className="topbar">

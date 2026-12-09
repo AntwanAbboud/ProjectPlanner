@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applyFilters, parseHash, peopleOf, teamsOf, toHash, type Filters, type View } from './filters'
+import { applyFilters, matchesQuery, parseHash, peopleOf, teamsOf, toHash, type Filters, type View } from './filters'
 import type { Milestone } from './types'
 
 const TODAY = '2026-12-04' // a Friday
@@ -345,5 +345,16 @@ describe('range=week (This week, Monday-Sunday)', () => {
     expect(run(ms({ deadline: '2026-12-06' }), '2026-11-30')).toBe(true)
     expect(run(ms({ deadline: '2026-11-30' }), '2026-12-06')).toBe(true)
     expect(run(ms({ deadline: '2026-12-07' }), '2026-12-06')).toBe(false)
+  })
+})
+
+describe('matchesQuery', () => {
+  const m = { title: 'Brake test', team: 'Chassis', comment: 'rig booked', responsible: ['Sixten'] } as Milestone
+  it('matches title, team and comment case-insensitively; empty matches all', () => {
+    expect(matchesQuery(m, 'BRAKE')).toBe(true)
+    expect(matchesQuery(m, 'chassis')).toBe(true)
+    expect(matchesQuery(m, 'rig')).toBe(true)
+    expect(matchesQuery(m, '  ')).toBe(true)
+    expect(matchesQuery(m, 'wing')).toBe(false)
   })
 })

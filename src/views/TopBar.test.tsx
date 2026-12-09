@@ -24,9 +24,9 @@ describe('TopBar', () => {
   })
 
   describe('tabs', () => {
-    it('renders Timeline, Upcoming, Conflicts (N) and Changes as tabs', () => {
+    it('renders Timeline, All milestones, Upcoming, Conflicts (N) and Changes as tabs', () => {
       setup({ conflictCount: 2 })
-      expect(screen.getAllByRole('tab').map((t) => t.textContent?.trim())).toEqual(['Timeline', 'Upcoming', 'Conflicts (2)', 'Changes'])
+      expect(screen.getAllByRole('tab').map((t) => t.textContent?.trim())).toEqual(['Timeline', 'All milestones', 'Upcoming', 'Conflicts (2)', 'Changes'])
     })
 
     it('shows Conflicts (0) when there are none', () => {

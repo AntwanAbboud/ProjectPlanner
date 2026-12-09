@@ -17,6 +17,7 @@ import {
   type Preset,
 } from '../domain/timeline'
 import { LaneGroup } from './TimelineLane'
+import { TimelineSearch } from './TimelineSearch'
 import { itemRight, layoutLane, type Item, type Lane, type LaidLane } from './timelineLayout'
 
 const PRESETS: { preset: Preset; label: string }[] = [
@@ -114,6 +115,19 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, showDon
   const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null)
   const swallowClick = useRef(false)
 
+  // A fresh object per pick, so picking the same milestone twice scrolls again.
+  const [jump, setJump] = useState<{ key: string }>()
+  const jumpTo = (m: Milestone) => {
+    if (isOldDone(m)) setShowPast(true)
+    const inShared = mergeShared(dated).shared.some((s) => s.milestones.some((x) => x.key === m.key))
+    setCollapsed((c) => {
+      const n = new Set(c)
+      n.delete(inShared ? ALL_TEAMS : m.team)
+      return n
+    })
+    setJump({ key: m.key })
+    if (m.key !== selectedKey) onSelect(m)
+  }
   const focusV = (frac: number) => {
     const w = scroller.current?.clientWidth ?? 0
     return LABEL_W + Math.max(0, w - LABEL_W) * frac
@@ -139,6 +153,21 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, showDon
   const choosePreset = (p: Preset) => {
     if (!setScale(PX_PER_DAY[p], live.current.todayDays, focusV(1 / 3))) goToday()
   }
+
+  // After a search pick has rendered (lane expanded, past shown), scroll its row into view.
+  useLayoutEffect(() => {
+    if (!jump) return
+    const el = scroller.current
+    const hit = (l: LaidLane) => l.entries.find((e) => e.item.milestones.some((m) => m.key === jump.key))
+    const pinned = pin.laid.map(hit).find(Boolean)
+    const entry = pinned ?? body.laid.map(hit).find(Boolean)
+    if (!el || !entry) return
+    place(entry.x1 / live.current.ppd, focusV(1 / 3))
+    if (!pinned) {
+      const top = 2 * HEAD_ROW + pin.height // sticky header + pinned lane
+      el.scrollTop = Math.max(0, top + entry.cy - (el.clientHeight + top) / 2)
+    }
+  }, [jump]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => {
     if (!pending.current) return
@@ -231,6 +260,7 @@ export function Timeline({ milestones, today, selectedKey, conflictKeys, showDon
             </button>
           ))}
         </span>
+        <TimelineSearch milestones={milestones} onPick={jumpTo} />
         <button type="button" className="chip" onClick={goToday}>Today</button>
         <label>
           <input type="checkbox" checked={showDeadlines} onChange={(e) => setShowDeadlines(e.target.checked)} />

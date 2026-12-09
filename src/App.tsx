@@ -8,6 +8,7 @@ import { Timeline } from './views/Timeline'
 import { DetailPanel } from './views/DetailPanel'
 import { FilterBar } from './views/FilterBar'
 import { Upcoming } from './views/Upcoming'
+import { MilestoneList } from './views/MilestoneList'
 import { Conflicts } from './views/Conflicts'
 import { detectConflicts, type Conflict } from './domain/conflicts'
 import { applyFilters, peopleOf, teamsOf } from './domain/filters'
@@ -145,6 +146,8 @@ function Shell() {
             <section className="main">
               {view === 'timeline' ? (
                 <Timeline milestones={visible} today={today} selectedKey={selectedKey} conflictKeys={conflictKeys} showDone={filters.status.includes('done')} onSelect={toggle} />
+              ) : view === 'all' ? (
+                <MilestoneList milestones={visible} today={today} selectedKey={selectedKey} onSelect={toggle} />
               ) : view === 'changes' ? (
                 <Changes
                   changes={changes}

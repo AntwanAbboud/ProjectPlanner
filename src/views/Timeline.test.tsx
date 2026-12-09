@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { Timeline } from './Timeline'
 import type { Milestone } from '../domain/types'
 
@@ -409,6 +409,36 @@ describe('Timeline month header', () => {
     expect(header).not.toContain('Aug 2026')
     expect(header).toMatch(/^Aug Sep 2026|^AugSep 2026/)
     expect(header).toContain('Sep 2026')
+  })
+})
+
+describe('Timeline find box', () => {
+  const pickResult = (title: string) =>
+    fireEvent.click(within(screen.getByRole('list', { name: 'Matching milestones' })).getByRole('button', { name: new RegExp(title) }))
+  const find = (q: string) => fireEvent.change(screen.getByLabelText('Find milestone'), { target: { value: q } })
+  it('lists matches among the milestones it was given and selects the picked one', () => {
+    const onSelect = vi.fn()
+    renderTimeline([ms({ title: 'Brake test', goal: '2026-10-05' }), ms({ title: 'Wing design', goal: '2026-10-06' })], { onSelect })
+    find('brake')
+    const results = screen.getByRole('list', { name: 'Matching milestones' })
+    expect(results.textContent).toContain('Brake test')
+    expect(results.textContent).not.toContain('Wing design')
+    pickResult('Brake test')
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ title: 'Brake test' }))
+  })
+  it('shows a hidden past done milestone and expands a collapsed lane when picked', () => {
+    renderTimeline([ms({ title: 'Old done', goal: '2026-09-01', done: true }), ms({ title: 'Other', goal: '2026-10-05' })])
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse Aero' }))
+    expect(queryItem('Other')).toBeNull()
+    find('old done')
+    pickResult('Old done')
+    expect(queryItem('Old done')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Collapse Aero' })).toBeTruthy()
+  })
+  it('says so when nothing matches', () => {
+    renderTimeline([ms({ title: 'A', goal: '2026-10-05' })])
+    find('zzz')
+    expect(screen.getByText(/No match/)).toBeTruthy()
   })
 })
 
